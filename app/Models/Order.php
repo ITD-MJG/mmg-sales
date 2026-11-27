@@ -229,6 +229,11 @@ class Order extends Model
         return $this->hasOne(DeliveryStatus::class)->latestOfMany('id');
     }
 
+    public function latestPaymentStatusRow(): HasOne
+    {
+        return $this->hasOne(PaymentStatus::class)->latestOfMany('id');
+    }
+
     public function getLatestPaymentStatusAttribute(): ?PaymentStatus
     {
         // Ordered by id rather than created_at: the timestamp has second

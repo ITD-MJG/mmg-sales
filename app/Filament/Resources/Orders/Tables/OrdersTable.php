@@ -12,6 +12,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -137,7 +138,36 @@ class OrdersTable
             // resolving it per row would cost one query per order.
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('latestDeliveryStatus'))
             ->defaultSort('order_date', 'desc')
-            ->filters([])
+            ->filters([
+                SelectFilter::make('order_month')
+                    ->label('Month')
+                    ->options(fn (): array => self::monthOptions())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereYear('order_date', (int) substr($data['value'], 0, 4))
+                            ->whereMonth('order_date', (int) substr($data['value'], 5, 2))
+                        : $query),
+
+                SelectFilter::make('payment_status')
+                    ->label('Payment Status')
+                    ->multiple()
+                    ->options([
+                        'full' => 'Paid',
+                        'partial' => 'Partial',
+                        'pending' => 'Pending',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => self::wherePaymentStatusIn($query, $data['values'] ?? [])),
+
+                SelectFilter::make('delivery_status')
+                    ->label('Delivery Status')
+                    ->multiple()
+                    ->options([
+                        'delivered' => 'Delivered',
+                        'shipped' => 'Shipped',
+                        'in_transit' => 'In Transit',
+                        'pending' => 'Pending',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => self::whereDeliveryStatusIn($query, $data['values'] ?? [])),
+            ])
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
@@ -151,5 +181,74 @@ class OrdersTable
                         ->visible(fn () => auth()->user()?->hasRole('Super Admin')),
                 ]),
             ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function monthOptions(): array
+    {
+        return Order::query()
+            ->whereNotNull('tahun')
+            ->whereNotNull('bulan')
+            ->select('tahun', 'bulan')
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->orderByDesc('bulan')
+            ->get()
+            ->mapWithKeys(fn (Order $order): array => [
+                sprintf('%04d-%02d', $order->tahun, $order->bulan) => Carbon::create($order->tahun, $order->bulan, 1)->translatedFormat('F Y'),
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $statuses
+     */
+    private static function wherePaymentStatusIn(Builder $query, array $statuses): Builder
+    {
+        if ($statuses === []) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $outer) use ($statuses): void {
+            foreach ($statuses as $status) {
+                if ($status === 'pending') {
+                    $outer->orWhere(fn (Builder $pending): Builder => $pending
+                        ->whereDoesntHave('latestPaymentStatusRow')
+                        ->orWhereHas('latestPaymentStatusRow', fn (Builder $latest): Builder => $latest->where('status', 'pending')));
+
+                    continue;
+                }
+
+                $outer->orWhereHas('latestPaymentStatusRow', fn (Builder $latest): Builder => $latest->where('status', $status));
+            }
+        });
+    }
+
+    /**
+     * @param  list<string>  $statuses
+     */
+    private static function whereDeliveryStatusIn(Builder $query, array $statuses): Builder
+    {
+        if ($statuses === []) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $outer) use ($statuses): void {
+            foreach ($statuses as $status) {
+                $outer->orWhere(match ($status) {
+                    'delivered' => fn (Builder $q): Builder => $q->whereHas('latestDeliveryStatus', fn (Builder $latest): Builder => $latest->whereNotNull('delivered_date')),
+                    'shipped' => fn (Builder $q): Builder => $q->whereHas('latestDeliveryStatus', fn (Builder $latest): Builder => $latest->whereNotNull('shipped_date')->whereNull('delivered_date')),
+                    'in_transit' => fn (Builder $q): Builder => $q->whereHas('latestDeliveryStatus', fn (Builder $latest): Builder => $latest->whereNotNull('carrier')->whereNull('shipped_date')->whereNull('delivered_date')),
+                    default => fn (Builder $q): Builder => $q
+                        ->whereDoesntHave('latestDeliveryStatus')
+                        ->orWhereHas('latestDeliveryStatus', fn (Builder $latest): Builder => $latest
+                            ->whereNull('carrier')
+                            ->whereNull('shipped_date')
+                            ->whereNull('delivered_date')),
+                });
+            }
+        });
     }
 }
