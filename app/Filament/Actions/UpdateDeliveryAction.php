@@ -3,10 +3,13 @@
 namespace App\Filament\Actions;
 
 use App\Models\Order;
+use App\Support\ProofImage;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
 
@@ -46,10 +49,17 @@ class UpdateDeliveryAction extends Action
                 DatePicker::make('delivered_date')
                     ->label('Delivered Date')
                     ->afterOrEqual('shipped_date'),
-                TextInput::make('proof_of_delivery')
-                    ->label('Proof of Delivery URL')
-                    ->placeholder('https://...')
-                    ->url(),
+                FileUpload::make('proof_of_delivery')
+                    ->label('Proof of Delivery')
+                    ->helperText('Photo of the delivered order. Saved as WebP to save space.')
+                    ->image()
+                    ->disk('public')
+                    ->directory('deliveries/proofs')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
+                    // Only meaningful once the order has actually arrived.
+                    ->visible(fn (Get $get): bool => filled($get('delivered_date')))
+                    ->columnSpanFull(),
                 Textarea::make('notes')
                     ->label('Notes')
                     ->rows(3),
@@ -58,6 +68,10 @@ class UpdateDeliveryAction extends Action
                 // visible() only hides the button; a crafted mount still
                 // reaches this closure, so the permission is re-checked here.
                 abort_unless(auth()->user()?->can('update_delivery_order'), 403);
+
+                if (filled($data['proof_of_delivery'] ?? null)) {
+                    $data['proof_of_delivery'] = ProofImage::webp($data['proof_of_delivery']);
+                }
 
                 $record->deliveryStatuses()->create($data);
             })

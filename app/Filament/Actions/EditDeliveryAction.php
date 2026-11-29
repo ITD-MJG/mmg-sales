@@ -4,13 +4,17 @@ namespace App\Filament\Actions;
 
 use App\Models\DeliveryStatus;
 use App\Models\Order;
+use App\Support\ProofImage;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Corrects a delivery update that is already recorded.
@@ -73,10 +77,17 @@ class EditDeliveryAction extends Action
                     ->label('Delivered Date')
                     ->afterOrEqual('shipped_date'),
 
-                TextInput::make('proof_of_delivery')
-                    ->label('Proof of Delivery URL')
-                    ->placeholder('https://...')
-                    ->url(),
+                FileUpload::make('proof_of_delivery')
+                    ->label('Proof of Delivery')
+                    ->helperText('Photo of the delivered order. Saved as WebP to save space.')
+                    ->image()
+                    ->disk('public')
+                    ->directory('deliveries/proofs')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
+                    // Only meaningful once the order has actually arrived.
+                    ->visible(fn (Get $get): bool => filled($get('delivered_date')))
+                    ->columnSpanFull(),
 
                 Textarea::make('notes')
                     ->label('Notes')
@@ -89,12 +100,22 @@ class EditDeliveryAction extends Action
                     return;
                 }
 
+                $proof = $data['proof_of_delivery'] ?? null;
+
+                if (filled($proof) && $proof !== $delivery->proof_of_delivery) {
+                    $proof = ProofImage::webp($proof);
+
+                    if (filled($delivery->proof_of_delivery)) {
+                        Storage::disk('public')->delete($delivery->proof_of_delivery);
+                    }
+                }
+
                 $delivery->update([
                     'carrier' => $data['carrier'] ?? null,
                     'tracking_number' => $data['tracking_number'] ?? null,
                     'shipped_date' => $data['shipped_date'] ?? null,
                     'delivered_date' => $data['delivered_date'] ?? null,
-                    'proof_of_delivery' => $data['proof_of_delivery'] ?? null,
+                    'proof_of_delivery' => filled($proof) ? $proof : null,
                     'notes' => $data['notes'] ?? null,
                 ]);
             })

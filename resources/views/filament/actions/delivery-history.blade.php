@@ -1,4 +1,5 @@
 {{-- Delivery history for UpdateDeliveryAction's modal. Expects $order, $deliveries. --}}
+@use('Illuminate\Support\Facades\Storage')
 
 <div class="space-y-4">
     @if ($deliveries->isEmpty())
@@ -10,7 +11,7 @@
             <table class="w-full text-start text-sm">
                 <thead class="bg-gray-50 dark:bg-white/5">
                     <tr>
-                        @foreach (['Carrier', 'Tracking', 'Shipped', 'Delivered', 'Status', 'Notes', 'Recorded'] as $heading)
+                        @foreach (['Carrier', 'Tracking', 'Shipped', 'Delivered', 'Status', 'Proof', 'Notes', 'Recorded'] as $heading)
                             <th class="px-3 py-2 text-start text-xs font-medium text-gray-500 dark:text-gray-400">
                                 {{ $heading }}
                             </th>
@@ -46,6 +47,24 @@
                                 >
                                     {{ $delivery->status_label }}
                                 </x-filament::badge>
+                            </td>
+                            <td class="px-3 py-2">
+                                @if ($delivery->proof_of_delivery && Storage::disk('public')->exists($delivery->proof_of_delivery))
+                                    <a
+                                        href="{{ Storage::disk('public')->url($delivery->proof_of_delivery) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title="Open proof of delivery"
+                                    >
+                                        <img
+                                            src="{{ Storage::disk('public')->url($delivery->proof_of_delivery) }}"
+                                            alt="Proof of delivery"
+                                            class="h-10 w-10 rounded object-cover ring-1 ring-gray-950/5 dark:ring-white/10"
+                                        >
+                                    </a>
+                                @else
+                                    <span class="text-gray-500 dark:text-gray-400">—</span>
+                                @endif
                             </td>
                             <td class="px-3 py-2 text-gray-500 dark:text-gray-400">
                                 {{ $delivery->notes ?: '—' }}
