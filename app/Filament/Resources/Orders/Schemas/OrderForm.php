@@ -365,10 +365,16 @@ class OrderForm
                                             }),
                                         Select::make('item_id')
                                             ->label('Product')
-                                            ->options(fn () => PrincipalScopeService::products(Product::query(), auth()->user())
-                                                ->orderBy('name')
-                                                ->pluck('name', 'id'))
                                             ->searchable()
+                                            ->getSearchResultsUsing(fn (string $search): array => PrincipalScopeService::products(Product::query(), auth()->user())
+                                                ->where('name', 'like', "%{$search}%")
+                                                ->orderBy('name')
+                                                ->limit(50)
+                                                ->pluck('name', 'id')
+                                                ->all())
+                                            ->getOptionLabelUsing(fn ($value): ?string => PrincipalScopeService::products(Product::query(), auth()->user())
+                                                ->whereKey($value)
+                                                ->value('name'))
                                             ->required()
                                             ->live()
                                             ->afterStateUpdated(function ($state, $set, $get): void {
@@ -383,7 +389,7 @@ class OrderForm
                                             ->default(1)
                                             ->minValue(1)
                                             ->required()
-                                            ->live()
+                                            ->live(debounce: 500)
                                             ->afterStateUpdated(function ($set, $get): void {
                                                 self::updateLineTotal($set, $get);
                                             })
@@ -404,7 +410,7 @@ class OrderForm
                                             ->label('Unit Price')
                                             ->numeric()
                                             ->prefix('IDR')
-                                            ->live()
+                                            ->live(debounce: 500)
                                             ->afterStateUpdated(function ($set, $get): void {
                                                 self::updateLineTotal($set, $get);
                                             })
@@ -417,7 +423,7 @@ class OrderForm
                                             ->maxValue(100)
                                             ->suffix('%')
                                             ->dehydrated(false)
-                                            ->live()
+                                            ->live(debounce: 500)
                                             ->afterStateHydrated(function (TextInput $component, $get): void {
                                                 $quantity = (int) ($get('quantity') ?? 0);
                                                 $gross = $quantity * (float) $get('unit_price');
