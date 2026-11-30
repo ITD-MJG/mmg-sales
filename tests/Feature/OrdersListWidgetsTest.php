@@ -2,9 +2,11 @@
 
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Widgets\SalesOrdersWidget;
+use App\Filament\Widgets\SalesTargetWidget;
 use App\Models\DeliveryStatus;
 use App\Models\Department;
 use App\Models\Order;
+use App\Models\Target;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +51,33 @@ test('staff outside Sales and Marketing see company-wide order stats', function 
     Livewire::actingAs($user)
         ->test(SalesOrdersWidget::class)
         ->assertSee('2 orders');
+});
+
+test('order stats follow the selected month filter', function () {
+    $user = User::factory()->create();
+    $user->assignRole('Super Admin');
+
+    Order::factory()->create(['created_by' => $user->id, 'order_date' => '2025-03-15']);
+    Order::factory()->create(['created_by' => $user->id, 'order_date' => '2025-04-15']);
+
+    Livewire::actingAs($user)
+        ->test(SalesOrdersWidget::class, ['tableFilters' => ['order_month' => ['value' => '2025-03']]])
+        ->assertSee('March 2025')
+        ->assertSee('1 orders');
+});
+
+test('monthly target follows the selected month filter', function () {
+    $user = User::factory()->create();
+    $user->assignRole('Super Admin');
+
+    Target::create(['user_id' => $user->id, 'year' => 2025, 'month' => 3, 'monthly_target' => 1000000]);
+    Target::create(['user_id' => $user->id, 'year' => now()->year, 'month' => now()->month, 'monthly_target' => 5000000]);
+
+    Livewire::actingAs($user)
+        ->test(SalesTargetWidget::class, ['tableFilters' => ['order_month' => ['value' => '2025-03']]])
+        ->assertSee('March 2025')
+        ->assertSee('1.000.000')
+        ->assertDontSee('5.000.000');
 });
 
 test('the orders table shows the net sales total', function () {
