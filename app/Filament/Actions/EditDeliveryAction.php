@@ -9,6 +9,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
@@ -55,6 +56,7 @@ class EditDeliveryAction extends Action
                     'tracking_number' => $delivery->tracking_number,
                     'shipped_date' => $delivery->shipped_date?->toDateString(),
                     'delivered_date' => $delivery->delivered_date?->toDateString(),
+                    'status' => $delivery->getRawOriginal('status'),
                     'proof_of_delivery' => $delivery->proof_of_delivery,
                     'notes' => $delivery->notes,
                 ]);
@@ -72,6 +74,12 @@ class EditDeliveryAction extends Action
 
                 DatePicker::make('shipped_date')
                     ->label('Shipped Date'),
+
+                Select::make('status')
+                    ->label('Delivery Status')
+                    ->options(DeliveryStatus::STATUS_OPTIONS)
+                    ->placeholder('Derive from dates')
+                    ->helperText('Leave empty to derive the status from the dates.'),
 
                 DatePicker::make('delivered_date')
                     ->label('Delivered Date')
@@ -115,6 +123,7 @@ class EditDeliveryAction extends Action
                     'tracking_number' => $data['tracking_number'] ?? null,
                     'shipped_date' => $data['shipped_date'] ?? null,
                     'delivered_date' => $data['delivered_date'] ?? null,
+                    'status' => filled($data['status'] ?? null) ? $data['status'] : null,
                     'proof_of_delivery' => filled($proof) ? $proof : null,
                     'notes' => $data['notes'] ?? null,
                 ]);

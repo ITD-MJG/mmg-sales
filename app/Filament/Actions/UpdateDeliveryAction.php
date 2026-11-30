@@ -2,11 +2,13 @@
 
 namespace App\Filament\Actions;
 
+use App\Models\DeliveryStatus;
 use App\Models\Order;
 use App\Support\ProofImage;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
@@ -46,6 +48,11 @@ class UpdateDeliveryAction extends Action
                 DatePicker::make('shipped_date')
                     ->label('Shipped Date')
                     ->default(now()->toDateString()),
+                Select::make('status')
+                    ->label('Delivery Status')
+                    ->options(DeliveryStatus::STATUS_OPTIONS)
+                    ->placeholder('Derive from dates')
+                    ->helperText('Leave empty to derive the status from the dates.'),
                 DatePicker::make('delivered_date')
                     ->label('Delivered Date')
                     ->afterOrEqual('shipped_date'),

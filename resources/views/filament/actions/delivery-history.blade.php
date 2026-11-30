@@ -40,8 +40,9 @@
                                 <x-filament::badge
                                     :color="match ($delivery->status) {
                                         'delivered' => 'success',
-                                        'shipped' => 'primary',
-                                        'in_transit' => 'info',
+                                        'out_for_delivery' => 'warning',
+                                        'failed_attempt', 'returned' => 'danger',
+                                        'shipped', 'in_transit', 'picked_up' => 'info',
                                         default => 'gray',
                                     }"
                                 >

@@ -33,3 +33,15 @@ it('derives delivered from a delivered date', function () {
     expect($delivery->status)->toBe('delivered')
         ->and($delivery->status_label)->toBe('Delivered');
 });
+
+it('prefers a chosen status over the derived one', function () {
+    $delivery = new DeliveryStatus([
+        'carrier' => 'JNE',
+        'shipped_date' => '2026-11-01',
+        'delivered_date' => '2026-11-03',
+        'status' => 'failed_attempt',
+    ]);
+
+    expect($delivery->status)->toBe('failed_attempt')
+        ->and($delivery->status_label)->toBe('Failed Attempt');
+});
