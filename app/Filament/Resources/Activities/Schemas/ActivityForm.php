@@ -260,11 +260,11 @@ class ActivityForm
                 Grid::make(2)
                     ->columnSpanFull()
                     ->schema([
-                        Section::make('Follow-up & Planning')
-                            ->columns(2)
+                        Section::make('Follow-up')
+                            ->columns(3)
                             ->schema([
                                 Toggle::make('is_worth_keeping')
-                                    ->label('Is this lead/project worth keeping?')
+                                    ->label('Worth Keeping')
                                     ->default(true),
 
                                 TextInput::make('confidence_level')
@@ -281,24 +281,27 @@ class ActivityForm
                                     ->label('Next Contact Date'),
 
                                 Textarea::make('follow_up_notes')
+                                    ->label('Follow-up Notes')
                                     ->columnSpanFull()
                                     ->rows(2),
                             ]),
 
-                        Section::make('Notes & Feedback')
+                        Section::make('Reports & Feedback')
+                            ->columns(4)
                             ->schema([
                                 Textarea::make('description')
-                                    ->label('Summary Notes')
+                                    ->label('Comprehensive Report')
                                     ->rows(3)
                                     ->columnSpanFull(),
 
-                                Grid::make(2)
+                                Grid::make(4)->columnSpanFull()
                                     ->visible(fn ($get) => in_array($get('type'), ['Online Meeting', 'In-person Meeting', 'Shared Meeting', 'Demo', 'Presentation']))
                                     ->schema([
                                         Textarea::make('purpose')->rows(2),
                                         Textarea::make('expectations')->rows(2),
                                         Textarea::make('targets')->rows(2),
-                                        Textarea::make('stakeholder_feedback')->rows(2),
+                                        Textarea::make('stakeholder_feedback')
+                                        ->label('Feedback')->rows(2),
                                     ]),
                             ]),
                     ]),
