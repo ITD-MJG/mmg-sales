@@ -19,13 +19,7 @@ trait HasVisibilityScope
      */
     public static function applyVisibilityScope(Builder $query, string $userColumn = 'user_id'): Builder
     {
-        $ids = self::visibleUserIds();
-
-        if ($ids === null) {
-            return $query;
-        }
-
-        return $query->whereIn($userColumn, $ids);
+        return self::restrictToUserIds($query, $userColumn, self::visibleUserIds());
     }
 
     /**
@@ -39,8 +33,42 @@ trait HasVisibilityScope
      */
     public static function applyLeadVisibilityScope(Builder $query, string $creatorColumn = 'created_by'): Builder
     {
-        $ids = self::visibleUserIds();
+        return self::restrictLeadsToUserIds($query, $creatorColumn, self::visibleUserIds());
+    }
 
+    /**
+     * Apply the dashboard contract rather than the record contract.
+     *
+     * Sales and Marketing hold a personal book, so their dashboards stay
+     * scoped to themselves. Every other department reads these dashboards as
+     * company reporting and therefore sees every record.
+     */
+    public static function applyDashboardVisibilityScope(Builder $query, string $userColumn = 'user_id'): Builder
+    {
+        return self::restrictToUserIds($query, $userColumn, self::dashboardUserIds());
+    }
+
+    /**
+     * The lead-side twin of `applyDashboardVisibilityScope()`.
+     */
+    public static function applyDashboardLeadVisibilityScope(Builder $query, string $creatorColumn = 'created_by'): Builder
+    {
+        return self::restrictLeadsToUserIds($query, $creatorColumn, self::dashboardUserIds());
+    }
+
+    /**
+     * @param  list<int>|null  $ids
+     */
+    private static function restrictToUserIds(Builder $query, string $userColumn, ?array $ids): Builder
+    {
+        return $ids === null ? $query : $query->whereIn($userColumn, $ids);
+    }
+
+    /**
+     * @param  list<int>|null  $ids
+     */
+    private static function restrictLeadsToUserIds(Builder $query, string $creatorColumn, ?array $ids): Builder
+    {
         if ($ids === null) {
             return $query;
         }
@@ -78,6 +106,27 @@ trait HasVisibilityScope
             $user->id,
             ...self::getSubordinateUserIds($user),
         ]));
+    }
+
+    /**
+     * The user ids a dashboard widget should be scoped by, or null when the
+     * viewer reads that dashboard company-wide.
+     *
+     * Only Sales and Marketing hold a personal book. Every other department
+     * uses these dashboards for company reporting, so their widgets are never
+     * narrowed to the viewer's own records the way the resource lists are.
+     *
+     * @return list<int>|null
+     */
+    public static function dashboardUserIds(?User $user = null): ?array
+    {
+        $user ??= auth()->user();
+
+        if (! $user || ! $user->isSalesOrMarketingDepartment()) {
+            return null;
+        }
+
+        return self::visibleUserIds($user);
     }
 
     /**

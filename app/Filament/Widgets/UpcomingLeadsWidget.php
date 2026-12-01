@@ -36,7 +36,7 @@ class UpcomingLeadsWidget extends BaseWidget
                     ->orderBy('expected_closing_date', 'asc')
                     ->limit(5);
 
-                self::applyLeadVisibilityScope($query);
+                self::applyDashboardLeadVisibilityScope($query);
 
                 return $query;
             })

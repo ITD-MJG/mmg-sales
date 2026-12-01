@@ -78,7 +78,7 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
     {
         $metrics = app(DashboardMetricsService::class);
         $months = $metrics->recentMonths();
-        $visible = self::visibleUserIds();
+        $visible = self::dashboardUserIds();
 
         $revenue = $metrics->revenueByRep($months[0], now()->endOfMonth(), $visible)->keyBy('user_id');
         $targets = $metrics->targetTotalsByUser($months, $visible);

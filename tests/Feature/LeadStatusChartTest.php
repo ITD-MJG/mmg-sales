@@ -2,6 +2,7 @@
 
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OpportunityStatusChart;
+use App\Models\Department;
 use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -37,7 +38,14 @@ function leadStatusValues(User $user): array
 
 function salesStaff(): User
 {
-    $user = User::factory()->create();
+    // Outside Sales and Marketing the dashboard is company-wide, so a rep here
+    // has to be a real Sales rep for the scope assertions to mean anything.
+    $department = Department::query()->firstOrCreate(
+        ['name' => Department::SALES],
+        ['code' => 'SLS', 'description' => 'Sales'],
+    );
+
+    $user = User::factory()->create(['department_id' => $department->id]);
     $user->assignRole('Sales Staff');
 
     return $user;

@@ -30,7 +30,7 @@ class EstimateRevenue extends ChartWidget
         $months = collect(range(0, 11))
             ->map(fn (int $offset) => $start->copy()->addMonths($offset));
         $leadQuery = PrincipalScopeService::leads(Lead::query(), auth()->user());
-        self::applyLeadVisibilityScope($leadQuery);
+        self::applyDashboardLeadVisibilityScope($leadQuery);
 
         $revenueByMonth = $leadQuery
             ->whereBetween('expected_closing_date', [$start->toDateString(), $end->toDateString()])
@@ -39,7 +39,7 @@ class EstimateRevenue extends ChartWidget
             ->pluck('revenue', 'month');
 
         $targetQuery = Target::query();
-        self::applyVisibilityScope($targetQuery, 'user_id');
+        self::applyDashboardVisibilityScope($targetQuery, 'user_id');
 
         $targets = $targetQuery
             ->whereIn('year', $months->pluck('year')->unique())

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\Department;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentStatus;
@@ -268,9 +269,19 @@ test('a header principal without line items attributes marketing to its users', 
 });
 
 test('visibility limits reps to their own invoices and managers to their team', function () {
-    $manager = User::factory()->create(['name' => 'Manager']);
-    $rep = User::factory()->create(['name' => 'Rep', 'manager_id' => $manager->id]);
-    $outsider = User::factory()->create(['name' => 'Outsider']);
+    // Only Sales and Marketing keep a personal book, so these must be Sales.
+    $department = Department::query()->firstOrCreate(
+        ['name' => Department::SALES],
+        ['code' => 'SLS', 'description' => 'Sales'],
+    );
+
+    $manager = User::factory()->create(['name' => 'Manager', 'department_id' => $department->id]);
+    $rep = User::factory()->create([
+        'name' => 'Rep',
+        'manager_id' => $manager->id,
+        'department_id' => $department->id,
+    ]);
+    $outsider = User::factory()->create(['name' => 'Outsider', 'department_id' => $department->id]);
 
     paidOrder($rep, 100, [['status' => 'full', 'amount' => 100]]);
     paidOrder($manager, 200, [['status' => 'full', 'amount' => 200]]);

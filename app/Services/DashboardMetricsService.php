@@ -143,22 +143,24 @@ class DashboardMetricsService
     }
 
     /**
-     * One target row per month for a single rep, with absent months present as
-     * zero so a chart can plot a continuous axis.
+     * Target totals per month, with absent months present as zero so a chart can
+     * plot a continuous axis. One rep's own rows when `$userId` is given, every
+     * rep's rows summed when it is null.
      *
      * @param  list<CarbonInterface>  $months
      * @return array<string, float> keyed by "Y-n"
      */
-    public function monthlyTargets(array $months, int $userId): array
+    public function monthlyTargets(array $months, ?int $userId = null): array
     {
-        $rows = $this->targetRows($months, [$userId])
-            ->keyBy(fn (Target $target): string => $target->year.'-'.$target->month);
+        $rows = $this->targetRows($months, $userId === null ? null : [$userId])
+            ->groupBy(fn (Target $target): string => $target->year.'-'.$target->month)
+            ->map(fn (Collection $group): float => (float) $group->sum('monthly_target'));
 
         $targets = [];
 
         foreach ($months as $month) {
             $key = $month->format('Y').'-'.$month->format('n');
-            $targets[$key] = (float) ($rows[$key]->monthly_target ?? 0);
+            $targets[$key] = (float) ($rows[$key] ?? 0);
         }
 
         return $targets;

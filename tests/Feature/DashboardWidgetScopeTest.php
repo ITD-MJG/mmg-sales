@@ -7,6 +7,7 @@ use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\MonthlyOrderChart;
 use App\Filament\Widgets\RevenueByPrincipalChart;
 use App\Filament\Widgets\TopSellingProductsChart;
+use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -41,16 +42,27 @@ beforeEach(function () {
     // production role and the one listed in Role::ownRecordsOnly().
     SpatieRole::findOrCreate('Sales Representative');
 
-    $this->manager = User::factory()->create(['name' => 'Manager']);
+    // The dashboards treat anyone outside Sales and Marketing as company-wide
+    // reporting, so the reps here must actually sit in the Sales department.
+    $this->salesDepartment = Department::factory()->create(['name' => Department::SALES]);
+
+    $this->manager = User::factory()->create([
+        'name' => 'Manager',
+        'department_id' => $this->salesDepartment->id,
+    ]);
     $this->manager->assignRole('Sales Manager');
 
     $this->subordinate = User::factory()->create([
         'name' => 'Subordinate',
         'manager_id' => $this->manager->id,
+        'department_id' => $this->salesDepartment->id,
     ]);
     $this->subordinate->assignRole('Sales Representative');
 
-    $this->outsider = User::factory()->create(['name' => 'Outsider']);
+    $this->outsider = User::factory()->create([
+        'name' => 'Outsider',
+        'department_id' => $this->salesDepartment->id,
+    ]);
     $this->outsider->assignRole('Sales Representative');
 
     $this->superAdmin = User::factory()->create(['name' => 'Root']);

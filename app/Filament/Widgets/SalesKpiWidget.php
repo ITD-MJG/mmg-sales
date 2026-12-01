@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Auth;
 /**
  * The rep's own numbers for the period, above every chart on the Sales
  * dashboard. Scoped to the signed-in user alone, matching how a target row is
- * held per rep per month.
+ * held per rep per month, unless the viewer sits outside Sales and Marketing
+ * and therefore sees the whole company.
  */
 class SalesKpiWidget extends StatsOverviewWidget
 {
@@ -31,18 +32,20 @@ class SalesKpiWidget extends StatsOverviewWidget
         }
 
         $metrics = app(DashboardMetricsService::class);
-        $ownRecords = [$user->id];
+        $wholeCompany = ! $user->isSalesOrMarketingDepartment();
+        $ownRecords = $wholeCompany ? null : [$user->id];
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();
 
-        $monthlyTarget = (float) Target::query()
-            ->where('user_id', $user->id)
+        $targetScope = fn () => Target::query()
+            ->when(! $wholeCompany, fn ($query) => $query->where('user_id', $user->id));
+
+        $monthlyTarget = (float) $targetScope()
             ->where('year', now()->year)
             ->where('month', now()->month)
-            ->value('monthly_target');
+            ->sum('monthly_target');
 
-        $annualTarget = (float) Target::query()
-            ->where('user_id', $user->id)
+        $annualTarget = (float) $targetScope()
             ->where('year', now()->year)
             ->sum('monthly_target');
 

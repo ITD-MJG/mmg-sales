@@ -223,7 +223,7 @@ final class SalesRevenueByInvoiceService
 
         $query = PrincipalScopeService::orders($query, $this->user);
 
-        $visibleIds = self::visibleUserIds($this->user);
+        $visibleIds = self::dashboardUserIds($this->user);
 
         if ($visibleIds !== null) {
             $query->whereIn('orders.sales_id', $visibleIds);

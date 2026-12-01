@@ -7,9 +7,12 @@ use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Twelve months of the rep's own invoiced net sales against the target rows
- * held for the same months. An order counts as invoiced once any payment is
- * recorded, partial included, so being paid off does not defer recognition.
+ * Twelve months of invoiced net sales against the target rows held for the same
+ * months. An order counts as invoiced once any payment is recorded, partial
+ * included, so being paid off does not defer recognition.
+ *
+ * Scoped to the rep and their own target rows unless the viewer sits outside
+ * Sales and Marketing, in which case both series total the whole company.
  *
  * Both series are reported in millions to share the axis with the targets.
  */
@@ -35,9 +38,10 @@ class InvoiceVsTargetChart extends ChartWidget
 
         $metrics = app(DashboardMetricsService::class);
         $months = $metrics->recentMonths();
-        $ownRecords = [$user->id];
+        $wholeCompany = ! $user->isSalesOrMarketingDepartment();
+        $ownRecords = $wholeCompany ? null : [$user->id];
 
-        $monthlyTargets = $metrics->monthlyTargets($months, $user->id);
+        $monthlyTargets = $metrics->monthlyTargets($months, $wholeCompany ? null : $user->id);
 
         $invoiced = array_map(
             fn ($month): float => $metrics->invoicedRevenue($month, $month->copy()->endOfMonth(), $ownRecords) / 1_000_000,

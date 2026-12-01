@@ -46,7 +46,7 @@ class StaleLeadsWidget extends TableWidget
                     ->orderByRaw('last_contacted_at IS NULL DESC')
                     ->orderBy('last_contacted_at');
 
-                self::applyLeadVisibilityScope($query);
+                self::applyDashboardLeadVisibilityScope($query);
 
                 return $query;
             })

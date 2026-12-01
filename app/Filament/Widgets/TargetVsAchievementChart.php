@@ -7,9 +7,12 @@ use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Twelve months of the rep's own order net sales against the target rows held
- * for the same months, so the gap between sold and promised is a trend rather
- * than a single percentage.
+ * Twelve months of order net sales against the target rows held for the same
+ * months, so the gap between sold and promised is a trend rather than a single
+ * percentage.
+ *
+ * Scoped to the rep and their own target rows unless the viewer sits outside
+ * Sales and Marketing, in which case both series total the whole company.
  *
  * Both series are reported in millions: monthly targets reach billions of
  * rupiah and raw values overflow the three-column dashboard axis.
@@ -36,9 +39,10 @@ class TargetVsAchievementChart extends ChartWidget
 
         $metrics = app(DashboardMetricsService::class);
         $months = $metrics->recentMonths();
-        $ownRecords = [$user->id];
+        $wholeCompany = ! $user->isSalesOrMarketingDepartment();
+        $ownRecords = $wholeCompany ? null : [$user->id];
 
-        $monthlyTargets = $metrics->monthlyTargets($months, $user->id);
+        $monthlyTargets = $metrics->monthlyTargets($months, $wholeCompany ? null : $user->id);
 
         $revenue = array_map(
             fn ($month): float => $metrics->revenue($month, $month->copy()->endOfMonth(), $ownRecords) / 1_000_000,

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
+use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\Target;
@@ -25,10 +26,20 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-06-15 09:00:00'));
     seed(RolesAndPermissionsSeeder::class);
 
-    $this->rep = User::factory()->create(['name' => 'Rep One']);
+    // Reps sit in Sales, which is what keeps the KPI row scoped to them: every
+    // other department reads the dashboards company-wide.
+    $this->salesDepartment = Department::factory()->create(['name' => Department::SALES]);
+
+    $this->rep = User::factory()->create([
+        'name' => 'Rep One',
+        'department_id' => $this->salesDepartment->id,
+    ]);
     $this->rep->assignRole('Sales Staff');
 
-    $this->otherRep = User::factory()->create(['name' => 'Rep Two']);
+    $this->otherRep = User::factory()->create([
+        'name' => 'Rep Two',
+        'department_id' => $this->salesDepartment->id,
+    ]);
     $this->otherRep->assignRole('Sales Staff');
 
     Target::create(['user_id' => $this->rep->id, 'year' => 2026, 'month' => 6, 'monthly_target' => 2000]);

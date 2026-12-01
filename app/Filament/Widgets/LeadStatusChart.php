@@ -87,7 +87,7 @@ class LeadStatusChart extends Widget
 
         // Leads are owned by their creator or any collaborator; the bar counts
         // must agree with what the lead list shows.
-        self::applyLeadVisibilityScope($query, 'created_by');
+        self::applyDashboardLeadVisibilityScope($query, 'created_by');
 
         $counts = $query
             ->whereIn('status', array_values(self::BANDS))
