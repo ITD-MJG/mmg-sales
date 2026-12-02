@@ -106,7 +106,7 @@ it('counts an order whether or not it has been marked shipped', function () {
         ->toBe('100.0% monthly / 100.0% annual');
 });
 
-it('plots the rep own revenue against the target rows in millions', function () {
+it('plots the rep own revenue against the target rows in rupiah', function () {
     Order::factory()->create([
         'sales_id' => $this->rep->id,
         'order_date' => '2026-06-10',
@@ -124,10 +124,8 @@ it('plots the rep own revenue against the target rows in millions', function () 
 
     expect($data['labels'])->toHaveCount(12)
         ->and($data['labels'][11])->toBe('Jun 2026')
-        // Revenue and target share one axis, so both are reported in millions.
-        ->and($revenue[11])->toBe(1.5)
-        // A 1 000 rupiah target is 0.001 million.
-        ->and($targets[11])->toBe(0.001)
+        ->and($revenue[11])->toBe(1_500_000.0)
+        ->and($targets[11])->toBe(1_000.0)
         ->and($data['datasets'][1]['type'])->toBe('line');
 });
 
@@ -170,9 +168,9 @@ it('counts a partially paid order as invoiced', function () {
     })->call(app(InvoiceVsTargetChart::class));
 
     expect($data['labels'])->toHaveCount(12)
-        ->and($data['datasets'][0]['label'])->toBe('Invoice (Rp juta)')
+        ->and($data['datasets'][0]['label'])->toBe('Invoice (Rp)')
         // The order's net sales count in full once any payment lands.
-        ->and($data['datasets'][0]['data'][11])->toBe(1.5);
+        ->and($data['datasets'][0]['data'][11])->toBe(1_500_000.0);
 });
 
 it('leaves unpaid orders out of the invoice chart', function () {

@@ -195,3 +195,43 @@ it('excludes orders outside date range', function () {
 
     expect($result->totalGrossSales)->toBe(100000.0);
 });
+
+it('ignores the user id filter when totalling net sales', function () {
+    $salesA = User::factory()->create();
+    $salesB = User::factory()->create();
+
+    Order::factory()->create([
+        'created_by' => $salesA->id,
+        'net_sales_total' => 1000,
+        'order_date' => Carbon::now()->format('Y-m-d'),
+    ]);
+    Order::factory()->create([
+        'created_by' => $salesB->id,
+        'net_sales_total' => 500,
+        'order_date' => Carbon::now()->format('Y-m-d'),
+    ]);
+
+    $result = (new SalesReportService)->generate(makeFilters(['userId' => $salesA->id]));
+
+    expect($result->totalOrders)->toBe(2)
+        ->and((float) $result->totalNetSales)->toBe(1500.0);
+});
+
+it('scopes the territory filter by the order sales rep, not by its creator', function () {
+    $bandung = createTerritory('Bandung');
+    $jakarta = createTerritory('Jakarta');
+    $rep = User::factory()->create(['territory_id' => $jakarta->id]);
+    $importer = User::factory()->create(['territory_id' => $bandung->id]);
+
+    Order::factory()->create([
+        'sales_id' => $rep->id,
+        'created_by' => $importer->id,
+        'net_sales_total' => 1000,
+        'order_date' => Carbon::now()->format('Y-m-d'),
+    ]);
+
+    $service = new SalesReportService;
+
+    expect($service->generate(makeFilters(['territoryId' => $jakarta->id]))->totalOrders)->toBe(1)
+        ->and($service->generate(makeFilters(['territoryId' => $bandung->id]))->totalOrders)->toBe(0);
+});

@@ -61,12 +61,8 @@ class SalesReportService
 
         $query = PrincipalScopeService::applyToOrders($query, $filters->principalIds);
 
-        if ($filters->userId) {
-            $query->where('created_by', $filters->userId);
-        }
-
-        if (! empty($filters->userIds)) {
-            $query->whereIn('created_by', $filters->userIds);
+        if ($filters->salesUserIds !== null) {
+            $query->whereIn('orders.sales_id', $filters->salesUserIds);
         }
 
         $needsCustomerJoin = $filters->customerGroupId
@@ -79,7 +75,7 @@ class SalesReportService
         }
 
         if ($filters->territoryId) {
-            $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
+            $query->leftJoin('users', 'orders.sales_id', '=', 'users.id')
                 ->where('users.territory_id', $filters->territoryId);
         }
 
@@ -127,14 +123,35 @@ class SalesReportService
         $query = $this->buildBaseQuery($filters);
 
         // Avoid duplicate join if itemId filter already added it
-        $alreadyJoined = collect($query->getQuery()->joins ?? [])
-            ->contains(fn ($join) => str_contains($join->table, 'order_items'));
-
-        if ($alreadyJoined) {
+        if ($this->hasJoin($query, 'order_items')) {
             return $query;
         }
 
         return $query->join('order_items', 'orders.id', '=', 'order_items.order_id');
+    }
+
+    /**
+     * Base query with `users` bound to the order's sales rep. The territory
+     * filter already joins that table, and joining it twice makes the alias
+     * collide.
+     */
+    private function buildBaseQueryWithSalesUser(ReportFilterData $filters): Builder
+    {
+        $query = $this->buildBaseQueryWithItems($filters);
+
+        if ($this->hasJoin($query, 'users')) {
+            return $query;
+        }
+
+        return $query->join('users', function ($join) {
+            self::joinSalesUser($join);
+        });
+    }
+
+    private function hasJoin(Builder $query, string $table): bool
+    {
+        return collect($query->getQuery()->joins ?? [])
+            ->contains(fn ($join) => str_contains($join->table, $table));
     }
 
     private static function joinSalesUser(JoinClause $join): void
@@ -160,10 +177,7 @@ class SalesReportService
 
     private function getRevenueBySalesRep(ReportFilterData $filters): Collection
     {
-        return $this->buildBaseQueryWithItems($filters)
-            ->join('users', function ($join) {
-                self::joinSalesUser($join);
-            })
+        return $this->buildBaseQueryWithSalesUser($filters)
             ->selectRaw('users.id as user_id, users.name as user_name, SUM(order_items.subtotal) as revenue, COUNT(DISTINCT orders.id) as orders')
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('revenue')
@@ -179,10 +193,7 @@ class SalesReportService
 
     private function getRevenueByTerritory(ReportFilterData $filters): Collection
     {
-        return $this->buildBaseQueryWithItems($filters)
-            ->join('users', function ($join) {
-                self::joinSalesUser($join);
-            })
+        return $this->buildBaseQueryWithSalesUser($filters)
             ->join('territories', 'users.territory_id', '=', 'territories.id')
             ->selectRaw('users.territory_id, territories.name as territory_name, SUM(order_items.subtotal) as revenue, COUNT(DISTINCT orders.id) as orders')
             ->groupBy('users.territory_id', 'territories.name')

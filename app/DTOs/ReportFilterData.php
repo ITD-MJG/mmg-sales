@@ -3,6 +3,7 @@
 namespace App\DTOs;
 
 use App\Services\PrincipalScopeService;
+use App\Services\SalesScopeService;
 use Carbon\Carbon;
 
 readonly class ReportFilterData
@@ -27,10 +28,15 @@ readonly class ReportFilterData
         public ?string $cdNcdType = null,
         public array $userIds = [],
         public ?array $principalIds = null,
+        public ?array $salesUserIds = null,
     ) {}
 
     public function getPrimaryDateRangeLabel(): string
     {
+        if ($this->startDate->isSameMonth($this->endDate)) {
+            return $this->startDate->translatedFormat('F Y');
+        }
+
         return "{$this->startDate->format('d M Y')} - {$this->endDate->format('d M Y')}";
     }
 
@@ -42,7 +48,9 @@ readonly class ReportFilterData
     /**
      * `$principalIds` defaults to the signed-in Marketing user's assigned
      * principals, so every report and widget inherits the ceiling without
-     * each call site resolving it.
+     * each call site resolving it. `$salesUserIds` does the same for the Sales
+     * department's own book: the signed-in viewer's, or null for the whole
+     * company.
      */
     public static function fromArray(array $data, ?array $principalIds = null): self
     {
@@ -50,8 +58,14 @@ readonly class ReportFilterData
             $principalIds = PrincipalScopeService::principalIds(auth()->user());
         }
 
-        $startDate = Carbon::parse($data['start_date'] ?? now()->startOfYear());
-        $endDate = Carbon::parse($data['end_date'] ?? now()->endOfYear());
+        if (isset($data['month'], $data['year'])) {
+            // The dashboards select one month; widgets still get a date range.
+            $startDate = Carbon::create((int) $data['year'], (int) $data['month'], 1)->startOfMonth();
+            $endDate = $startDate->copy()->endOfMonth();
+        } else {
+            $startDate = Carbon::parse($data['start_date'] ?? now()->startOfYear());
+            $endDate = Carbon::parse($data['end_date'] ?? now()->endOfYear());
+        }
 
         return new self(
             startDate: $startDate,
@@ -73,6 +87,7 @@ readonly class ReportFilterData
             cdNcdType: $data['cd_ncd_type'] ?? null,
             userIds: $data['user_ids'] ?? [],
             principalIds: $principalIds,
+            salesUserIds: SalesScopeService::userIds(),
         );
     }
 }

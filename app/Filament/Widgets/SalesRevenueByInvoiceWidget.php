@@ -2,8 +2,8 @@
 
 namespace App\Filament\Widgets;
 
+use App\DTOs\ReportFilterData;
 use App\Services\Reports\SalesRevenueByInvoiceService;
-use Carbon\Carbon;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 
@@ -43,6 +43,11 @@ class SalesRevenueByInvoiceWidget extends Widget
     public function selectGroup(string $key): void
     {
         $this->selectedKey = $this->selectedKey === $key ? null : $key;
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selectedKey = null;
     }
 
     /**
@@ -104,11 +109,11 @@ class SalesRevenueByInvoiceWidget extends Widget
 
     private function service(): SalesRevenueByInvoiceService
     {
-        $filters = $this->pageFilters ?? [];
+        $filters = ReportFilterData::fromArray($this->pageFilters ?? []);
 
         return new SalesRevenueByInvoiceService(
-            Carbon::parse($filters['start_date'] ?? now()->startOfYear()),
-            Carbon::parse($filters['end_date'] ?? now()),
+            $filters->startDate,
+            $filters->endDate,
             auth()->user(),
         );
     }

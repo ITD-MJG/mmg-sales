@@ -45,19 +45,19 @@ class TargetVsAchievementChart extends ChartWidget
         $monthlyTargets = $metrics->monthlyTargets($months, $wholeCompany ? null : $user->id);
 
         $revenue = array_map(
-            fn ($month): float => $metrics->revenue($month, $month->copy()->endOfMonth(), $ownRecords) / 1_000_000,
+            fn ($month): float => $metrics->revenue($month, $month->copy()->endOfMonth(), $ownRecords),
             $months,
         );
 
         $targetValues = array_map(
-            fn ($month): float => ($monthlyTargets[$month->format('Y').'-'.$month->format('n')] ?? 0) / 1_000_000,
+            fn ($month): float => (float) ($monthlyTargets[$month->format('Y').'-'.$month->format('n')] ?? 0),
             $months,
         );
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Order (Rp juta)',
+                    'label' => 'Order (Rp)',
                     'data' => $revenue,
                     'backgroundColor' => 'rgba(37, 99, 235, 0.75)',
                     'borderColor' => '#2563eb',
@@ -65,7 +65,7 @@ class TargetVsAchievementChart extends ChartWidget
                     'order' => 2,
                 ],
                 [
-                    'label' => 'Target (Rp juta)',
+                    'label' => 'Target (Rp)',
                     'data' => $targetValues,
                     'type' => 'line',
                     'borderColor' => '#dc2626',
@@ -96,7 +96,8 @@ class TargetVsAchievementChart extends ChartWidget
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
-                    'title' => ['display' => true, 'text' => 'Rp juta'],
+                    'title' => ['display' => true, 'text' => 'Rupiah'],
+                    'ticks' => ['maxTicksLimit' => 5],
                 ],
             ],
         ];

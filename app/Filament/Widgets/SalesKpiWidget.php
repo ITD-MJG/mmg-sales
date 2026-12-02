@@ -62,12 +62,12 @@ class SalesKpiWidget extends StatsOverviewWidget
         $winRate = $metrics->winRate($monthStart, $monthEnd, $ownRecords);
 
         return [
-            Stat::make('Revenue This Month', $this->money($monthlyRevenue))
+            Stat::make('Order Value This Month', $this->money($monthlyRevenue))
                 ->description($this->targetDescription($monthlyRevenue, $monthlyTarget, 'monthly'))
                 ->descriptionIcon('heroicon-m-flag')
                 ->color($this->achievementColor($monthlyRevenue, $monthlyTarget)),
 
-            Stat::make('Revenue This Year', $this->money($annualRevenue))
+            Stat::make('Order Value This Year', $this->money($annualRevenue))
                 ->description($this->targetDescription($annualRevenue, $annualTarget, 'annual'))
                 ->descriptionIcon('heroicon-m-chart-bar')
                 ->color($this->achievementColor($annualRevenue, $annualTarget)),

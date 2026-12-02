@@ -139,14 +139,9 @@ function datasetSum(array $data, int $dataset = 0): float
     return array_sum($data['datasets'][$dataset]['data']);
 }
 
-/**
- * `EstimateRevenue` plots in millions so a pipeline month of Rp 141 B cannot
- * swamp the target series, so a rupiah fixture of 120 arrives as 0.00012.
- * Converted back here to keep the fixtures readable.
- */
 function estimateSum(array $data, int $dataset = 0): float
 {
-    return round(array_sum($data['datasets'][$dataset]['data']) * 1_000_000, 6);
+    return round(array_sum($data['datasets'][$dataset]['data']), 6);
 }
 
 it('scopes monthly order value to the manager plus subordinates', function () {

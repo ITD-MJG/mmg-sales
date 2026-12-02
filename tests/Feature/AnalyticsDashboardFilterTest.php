@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\DTOs\ReportFilterData;
 use App\Filament\Pages\AnalyticsDashboard;
+use App\Filament\Pages\SalesDashboard;
 use App\Filament\Widgets\MonthlyOrderChart;
 use App\Filament\Widgets\Reports\RevenueByPrincipalWidget;
 use App\Filament\Widgets\Reports\SalesReportStatsWidget;
@@ -50,13 +52,35 @@ function reportStats(array $filters): array
     return collect($stats)->keyBy(fn (Stat $stat): string => (string) $stat->getLabel())->all();
 }
 
-it('opens the analytics dashboard on the trailing twelve months', function () {
+it('opens the analytics dashboard on the current month', function () {
     $page = Livewire::test(AnalyticsDashboard::class);
 
     expect($page->get('filters'))->toMatchArray([
-        'start_date' => now()->subMonths(11)->startOfMonth()->toDateString(),
-        'end_date' => now()->endOfMonth()->toDateString(),
+        'month' => now()->month,
+        'year' => now()->year,
     ]);
+});
+
+it('filters both dashboards by month and year rather than a date range', function () {
+    foreach ([SalesDashboard::class, AnalyticsDashboard::class] as $page) {
+        Livewire::test($page)
+            ->assertFormFieldExists('month')
+            ->assertFormFieldExists('year')
+            ->assertFormFieldDoesNotExist('start_date')
+            ->assertFormFieldDoesNotExist('end_date');
+    }
+});
+
+it('turns the selected month and year into the widget date range', function () {
+    $filters = ReportFilterData::fromArray(['month' => 6, 'year' => 2026]);
+
+    expect($filters->startDate->toDateString())->toBe('2026-06-01')
+        ->and($filters->endDate->toDateString())->toBe('2026-06-30')
+        ->and($filters->getPrimaryDateRangeLabel())->toBe('June 2026');
+
+    $page = Livewire::test(AnalyticsDashboard::class)->set('filters.month', 6)->set('filters.year', 2026);
+
+    expect($page->get('filters'))->toMatchArray(['month' => 6, 'year' => 2026]);
 });
 
 it('gives the reports widgets the page period, so one filter moves every panel', function () {

@@ -51,6 +51,18 @@ test('selecting a group filters the table and clicking again clears it', functio
     $component->call('selectGroup', $key)->assertSet('selectedKey', null);
 });
 
+test('clearing the selection returns the table to all invoices', function () {
+    Livewire::test(SalesRevenueByInvoiceWidget::class, [
+        'pageFilters' => ['start_date' => '2026-03-01', 'end_date' => '2026-03-31'],
+    ])
+        ->set('dimension', 'sales_rep')
+        ->call('selectGroup', (string) $this->admin->id)
+        ->assertSee($this->admin->name)
+        ->call('clearSelection')
+        ->assertSet('selectedKey', null)
+        ->assertSee('All invoices');
+});
+
 test('the sales dashboard hosts the widget with a date filter form', function () {
     Livewire::test(SalesDashboard::class)
         ->assertSee('Sales Revenue (By Invoice)')
@@ -65,11 +77,12 @@ test('the widget renders an empty state when the period has no paid invoices', f
         ->assertSee('Showing 0 of 0');
 });
 
-test('selecting a group shows its name in the invoice heading', function () {
+test('selecting a group names it in the invoice filter badge', function () {
     Livewire::test(SalesRevenueByInvoiceWidget::class, [
         'pageFilters' => ['start_date' => '2026-03-01', 'end_date' => '2026-03-31'],
     ])
         ->set('dimension', 'sales_rep')
         ->call('selectGroup', (string) $this->admin->id)
-        ->assertSee('Invoices: '.$this->admin->name);
+        ->assertSee($this->admin->name)
+        ->assertDontSee('No invoices match this filter.');
 });

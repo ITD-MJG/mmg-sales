@@ -26,7 +26,7 @@ class InvoiceVsTargetChart extends ChartWidget
 
     protected static ?string $height = '280px';
 
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 4;
 
     protected function getData(): array
     {
@@ -44,19 +44,19 @@ class InvoiceVsTargetChart extends ChartWidget
         $monthlyTargets = $metrics->monthlyTargets($months, $wholeCompany ? null : $user->id);
 
         $invoiced = array_map(
-            fn ($month): float => $metrics->invoicedRevenue($month, $month->copy()->endOfMonth(), $ownRecords) / 1_000_000,
+            fn ($month): float => $metrics->invoicedRevenue($month, $month->copy()->endOfMonth(), $ownRecords),
             $months,
         );
 
         $targetValues = array_map(
-            fn ($month): float => ($monthlyTargets[$month->format('Y').'-'.$month->format('n')] ?? 0) / 1_000_000,
+            fn ($month): float => (float) ($monthlyTargets[$month->format('Y').'-'.$month->format('n')] ?? 0),
             $months,
         );
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Invoice (Rp juta)',
+                    'label' => 'Invoice (Rp)',
                     'data' => $invoiced,
                     'backgroundColor' => 'rgba(16, 185, 129, 0.75)',
                     'borderColor' => '#10b981',
@@ -64,7 +64,7 @@ class InvoiceVsTargetChart extends ChartWidget
                     'order' => 2,
                 ],
                 [
-                    'label' => 'Target (Rp juta)',
+                    'label' => 'Target (Rp)',
                     'data' => $targetValues,
                     'type' => 'line',
                     'borderColor' => '#dc2626',
@@ -95,7 +95,8 @@ class InvoiceVsTargetChart extends ChartWidget
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
-                    'title' => ['display' => true, 'text' => 'Rp juta'],
+                    'title' => ['display' => true, 'text' => 'Rupiah'],
+                    'ticks' => ['maxTicksLimit' => 5],
                 ],
             ],
         ];

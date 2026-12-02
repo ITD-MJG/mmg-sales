@@ -2,8 +2,8 @@
 
 namespace App\Filament\Traits;
 
-use App\Enums\Role;
 use App\Models\User;
+use App\Services\SalesScopeService;
 use Illuminate\Database\Eloquent\Builder;
 
 trait HasVisibilityScope
@@ -98,14 +98,7 @@ trait HasVisibilityScope
             return null;
         }
 
-        if ($user->hasAnyRole(Role::names(Role::ownRecordsOnly()))) {
-            return [$user->id];
-        }
-
-        return array_values(array_unique([
-            $user->id,
-            ...self::getSubordinateUserIds($user),
-        ]));
+        return SalesScopeService::ownBookUserIds($user);
     }
 
     /**
@@ -157,22 +150,5 @@ trait HasVisibilityScope
 
         // Everyone else: can only modify their own records
         return $record->{$userColumn} === $user->id;
-    }
-
-    /**
-     * Resolve users visible by territory or manager reporting line.
-     */
-    private static function getSubordinateUserIds(User $user): array
-    {
-
-        if ($user->hasAnyRole(Role::names(Role::territoryScoped())) && $user->territory_id) {
-            return User::active()
-                ->where('territory_id', $user->territory_id)
-                ->where('id', '!=', $user->id)
-                ->pluck('id')
-                ->toArray();
-        }
-
-        return $user->subordinateUserIds();
     }
 }

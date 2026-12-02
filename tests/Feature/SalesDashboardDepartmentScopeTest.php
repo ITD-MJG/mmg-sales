@@ -81,7 +81,7 @@ it('counts every rep in the KPI row for a viewer outside sales and marketing', f
     actingAs($this->financeUser);
     $stats = departmentKpiStats(SalesKpiWidget::class);
 
-    expect($stats['Revenue This Month']->getValue())->toContain('4.000')
+    expect($stats['Order Value This Month']->getValue())->toContain('4.000')
         ->and($stats['Orders This Month']->getValue())->toBe('2');
 });
 
@@ -95,7 +95,7 @@ it('measures company revenue against the summed targets for a viewer outside sal
     $stats = departmentKpiStats(SalesKpiWidget::class);
 
     // 4000 sold against the 4000 the two reps were set for the month.
-    expect($stats['Revenue This Month']->getDescription())->toContain('100.0%');
+    expect($stats['Order Value This Month']->getDescription())->toContain('100.0%');
 });
 
 it('keeps a sales rep scoped to their own KPI row', function () {
@@ -105,7 +105,7 @@ it('keeps a sales rep scoped to their own KPI row', function () {
     actingAs($this->rep);
     $stats = departmentKpiStats(SalesKpiWidget::class);
 
-    expect($stats['Revenue This Month']->getValue())->toContain('1.000')
+    expect($stats['Order Value This Month']->getValue())->toContain('1.000')
         ->and($stats['Orders This Month']->getValue())->toBe('1');
 });
 

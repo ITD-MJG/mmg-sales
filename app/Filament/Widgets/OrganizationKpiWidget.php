@@ -41,7 +41,7 @@ class OrganizationKpiWidget extends StatsOverviewWidget
         $openLeads = $metrics->openLeadCount($visible);
 
         return [
-            Stat::make('Revenue This Month', $this->money($revenue))
+            Stat::make('Order Value This Month', $this->money($revenue))
                 ->description($this->targetDescription($revenue, $monthlyTarget, 'monthly'))
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color($this->achievementColor($revenue, $monthlyTarget)),

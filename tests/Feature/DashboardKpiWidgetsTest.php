@@ -71,8 +71,8 @@ it('shows the rep their own revenue against their own monthly target', function 
     actingAs($this->rep);
     $stats = kpiStats(SalesKpiWidget::class);
 
-    expect($stats)->toHaveKeys(['Revenue This Month', 'Revenue This Year', 'Orders This Month', 'Win Rate This Month'])
-        ->and($stats['Revenue This Month']->getDescription())->toContain('50.0%')
+    expect($stats)->toHaveKeys(['Order Value This Month', 'Order Value This Year', 'Orders This Month', 'Win Rate This Month'])
+        ->and($stats['Order Value This Month']->getDescription())->toContain('50.0%')
         ->and($stats['Orders This Month']->getValue())->toBe('1');
 });
 

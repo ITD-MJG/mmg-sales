@@ -12,7 +12,7 @@ class EstimateRevenue extends ChartWidget
 {
     use HasVisibilityScope;
 
-    protected ?string $heading = 'Expected Revenue by Closing Month';
+    protected ?string $heading = 'Leads vs Target';
 
     protected int|string|array $columnSpan = 1;
 
@@ -20,7 +20,7 @@ class EstimateRevenue extends ChartWidget
 
     protected static ?string $height = '280px';
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 3;
 
     protected function getData(): array
     {
@@ -46,30 +46,27 @@ class EstimateRevenue extends ChartWidget
             ->get(['year', 'month', 'monthly_target'])
             ->groupBy('year');
 
-        // Reported in millions: a month of pipeline runs to eleven digits and
-        // overflows the three-column dashboard axis, which then hides the target
-        // series entirely. The unit is named on the axis instead.
         $targetValues = $months->map(function ($month) use ($targets): float {
             $monthly = $targets->get($month->year, collect())
                 ->where('month', $month->month)
                 ->sum('monthly_target');
 
-            return (float) $monthly / 1_000_000;
+            return (float) $monthly;
         });
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Expected Revenue (Rp juta)',
+                    'label' => 'Leads (Rp)',
                     'data' => $months
-                        ->map(fn ($month) => (float) ($revenueByMonth[$month->format('Y-m')] ?? 0) / 1_000_000)
+                        ->map(fn ($month) => (float) ($revenueByMonth[$month->format('Y-m')] ?? 0))
                         ->all(),
                     'backgroundColor' => 'rgba(37, 99, 235, 0.75)',
                     'borderColor' => '#2563eb',
                     'borderWidth' => 1,
                 ],
                 [
-                    'label' => 'Target (Rp juta)',
+                    'label' => 'Target (Rp)',
                     'data' => $targetValues->all(),
                     'backgroundColor' => 'rgba(220, 38, 38, 0.65)',
                     'borderColor' => '#dc2626',
@@ -96,7 +93,8 @@ class EstimateRevenue extends ChartWidget
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
-                    'title' => ['display' => true, 'text' => 'Rp juta'],
+                    'title' => ['display' => true, 'text' => 'Rupiah'],
+                    'ticks' => ['maxTicksLimit' => 5],
                 ],
             ],
         ];
