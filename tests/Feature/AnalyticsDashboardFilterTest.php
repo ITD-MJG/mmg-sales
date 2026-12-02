@@ -52,22 +52,30 @@ function reportStats(array $filters): array
     return collect($stats)->keyBy(fn (Stat $stat): string => (string) $stat->getLabel())->all();
 }
 
-it('opens the analytics dashboard on the current month', function () {
-    $page = Livewire::test(AnalyticsDashboard::class);
+it('opens the dashboards on an empty period, which the widgets read as this year', function () {
+    Order::factory()->create(['order_date' => '2024-03-05', 'total_amount' => 1000]);
+    Order::factory()->create(['order_date' => now()->startOfYear()->toDateString(), 'total_amount' => 1000]);
 
-    expect($page->get('filters'))->toMatchArray([
-        'month' => now()->month,
-        'year' => now()->year,
-    ]);
+    foreach ([SalesDashboard::class, AnalyticsDashboard::class] as $page) {
+        $component = Livewire::test($page);
+
+        expect($component->get('filters'))->toBe(['month' => null, 'year' => null]);
+
+        $currentYear = ReportFilterData::fromArray($component->get('filters'));
+
+        expect($currentYear->startDate->toDateString())->toBe(now()->startOfYear()->toDateString())
+            ->and($currentYear->endDate->toDateString())->toBe(now()->endOfYear()->toDateString())
+            ->and(Order::query()->whereBetween('order_date', [$currentYear->startDate, $currentYear->endDate])->count())->toBe(1);
+    }
 });
 
 it('filters both dashboards by month and year rather than a date range', function () {
     foreach ([SalesDashboard::class, AnalyticsDashboard::class] as $page) {
-        Livewire::test($page)
-            ->assertFormFieldExists('month')
-            ->assertFormFieldExists('year')
-            ->assertFormFieldDoesNotExist('start_date')
-            ->assertFormFieldDoesNotExist('end_date');
+        $fields = Livewire::test($page)->instance()->getFiltersForm()->getFlatFields(withHidden: true);
+
+        expect(array_keys($fields))->toBe(['month', 'year'])
+            ->and($fields['month']->isRequired())->toBeFalse()
+            ->and($fields['year']->isRequired())->toBeFalse();
     }
 });
 

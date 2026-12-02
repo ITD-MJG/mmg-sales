@@ -52,8 +52,9 @@ class SalesDashboard extends BaseDashboard
     }
 
     /**
-     * The rep's own numbers, then the order, lead and invoice charts against
-     * target, then the two lists that say what to do next, then the ranking.
+     * The rep's own numbers, the order, lead and invoice charts against target,
+     * then the invoice breakdown and the lists that say what to do next. The
+     * single-column widgets close each row so the grid leaves no gaps.
      */
     public function getWidgets(): array
     {
@@ -63,9 +64,9 @@ class SalesDashboard extends BaseDashboard
             TargetVsAchievementChart::class,
             EstimateRevenue::class,
             InvoiceVsTargetChart::class,
-            LeadStatusChart::class,
             SalesRevenueByInvoiceWidget::class,
             UpcomingLeadsWidget::class,
+            LeadStatusChart::class,
             StaleLeadsWidget::class,
             RecentActivitiesWidget::class,
             SalesRepRevenueLeaderboardWidget::class,

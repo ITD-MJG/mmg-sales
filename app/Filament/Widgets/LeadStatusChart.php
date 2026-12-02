@@ -69,7 +69,7 @@ class LeadStatusChart extends Widget
 
     // One column, so the funnel shares the row with Expected Revenue by Closing
     // Month and Monthly Order Value on the three-column dashboard grid.
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 2;
 
     public static function canView(): bool
     {

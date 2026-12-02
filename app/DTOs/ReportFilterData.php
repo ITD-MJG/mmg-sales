@@ -58,11 +58,24 @@ readonly class ReportFilterData
             $principalIds = PrincipalScopeService::principalIds(auth()->user());
         }
 
-        if (isset($data['month'], $data['year'])) {
+        $month = filled($data['month'] ?? null) ? (int) $data['month'] : null;
+        $year = filled($data['year'] ?? null) ? (int) $data['year'] : null;
+
+        if ($month !== null && $year !== null) {
             // The dashboards select one month; widgets still get a date range.
-            $startDate = Carbon::create((int) $data['year'], (int) $data['month'], 1)->startOfMonth();
+            $startDate = Carbon::create($year, $month, 1)->startOfMonth();
+            $endDate = $startDate->copy()->endOfMonth();
+        } elseif ($year !== null) {
+            // A year on its own is the whole year.
+            $startDate = Carbon::create($year, 1, 1)->startOfYear();
+            $endDate = $startDate->copy()->endOfYear();
+        } elseif ($month !== null) {
+            // A month on its own falls in the current year.
+            $startDate = Carbon::create(now()->year, $month, 1)->startOfMonth();
             $endDate = $startDate->copy()->endOfMonth();
         } else {
+            // No period chosen: the current year, which is what a reader assumes
+            // a dashboard number means when no period is named.
             $startDate = Carbon::parse($data['start_date'] ?? now()->startOfYear());
             $endDate = Carbon::parse($data['end_date'] ?? now()->endOfYear());
         }
