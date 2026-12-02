@@ -3,3 +3,16 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 @source '../../../../vendor/relaticle/flowforge/resources/views/**/*.blade.php';
+
+/* Infolist entries that open a modal render as a bare <button>; give them the
+   affordance Filament leaves out. */
+@layer components {
+    .fi-in-entry-content:where(button) {
+        cursor: pointer;
+        text-align: inherit;
+    }
+
+    .fi-in-entry-content:where(button):hover {
+        opacity: 0.85;
+    }
+}

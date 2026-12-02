@@ -30,3 +30,25 @@ it('keeps the totals section sticky beside the product list', function () {
         ->assertSeeHtml('lg:self-start')
         ->assertSeeHtml('lg:top-20');
 });
+
+it('shows the latest delivery and payment status in the order details', function () {
+    $this->order->deliveryStatuses()->create(['status' => 'delivered']);
+    $this->order->paymentStatuses()->create([
+        'status' => 'full',
+        'amount' => $this->order->total_amount,
+        'effective_date' => now(),
+    ]);
+
+    Livewire::test(ViewOrder::class, ['record' => $this->order->getRouteKey()])
+        ->assertSee('Delivery Status')
+        ->assertSee('Payment Status')
+        ->assertSee('Delivered')
+        ->assertSee('Paid');
+});
+
+it('reads pending for an order with no status row yet', function () {
+    Livewire::test(ViewOrder::class, ['record' => $this->order->getRouteKey()])
+        ->assertSee('Delivery Status')
+        ->assertSee('Payment Status')
+        ->assertSee('Pending');
+});

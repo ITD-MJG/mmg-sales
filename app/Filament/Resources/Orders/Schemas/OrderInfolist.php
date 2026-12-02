@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Orders\Schemas;
 
+use App\Filament\Actions\DeliveryStatusHistoryAction;
+use App\Filament\Actions\PaymentStatusHistoryAction;
 use Carbon\Carbon;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -53,6 +55,36 @@ class OrderInfolist
                                         TextEntry::make('sales.name')
                                             ->label('Sales / Marketing')
                                             ->weight('bold'),
+                                        TextEntry::make('latestDeliveryStatus.status_label')
+                                            ->label('Delivery Status')
+                                            ->badge()
+                                            ->placeholder('Pending')
+                                            ->color(fn (?string $state): string => match ($state) {
+                                                'Delivered' => 'success',
+                                                'Shipped' => 'primary',
+                                                'In Transit' => 'info',
+                                                default => 'gray',
+                                            })
+                                            ->tooltip('Click to see the delivery history')
+                                            ->action(DeliveryStatusHistoryAction::make()),
+                                        TextEntry::make('latestPaymentStatus.status')
+                                            ->label('Payment Status')
+                                            ->badge()
+                                            ->placeholder('Pending')
+                                            ->formatStateUsing(fn ($state): string => match ($state) {
+                                                'full' => 'Paid',
+                                                'partial' => 'Partial',
+                                                'pending' => 'Pending',
+                                                default => ucfirst($state ?? 'Pending'),
+                                            })
+                                            ->color(fn ($state): string => match ($state) {
+                                                'full' => 'success',
+                                                'partial' => 'warning',
+                                                'pending' => 'gray',
+                                                default => 'gray',
+                                            })
+                                            ->tooltip('Click to see the payment history')
+                                            ->action(PaymentStatusHistoryAction::make()),
                                     ]),
                             ]),
 
