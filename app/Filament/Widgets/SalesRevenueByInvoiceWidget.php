@@ -3,15 +3,15 @@
 namespace App\Filament\Widgets;
 
 use App\DTOs\ReportFilterData;
+use App\Filament\Widgets\Concerns\FormatsKpiValues;
 use App\Services\Reports\SalesRevenueByInvoiceService;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 
 class SalesRevenueByInvoiceWidget extends Widget
 {
+    use FormatsKpiValues;
     use InteractsWithPageFilters;
-
-    protected string $view = 'filament.widgets.sales-revenue-by-invoice';
 
     protected static bool $isLazy = false;
 
@@ -19,66 +19,70 @@ class SalesRevenueByInvoiceWidget extends Widget
 
     protected static ?int $sort = 35;
 
+    protected string $view = 'filament.widgets.sales-revenue-by-invoice';
+
     public string $dimension = 'territory';
 
     public string $metric = 'total';
 
-    public ?string $selectedKey = null;
-
-    public static function canView(): bool
-    {
-        return auth()->user()?->can('view_sales_dashboard') ?? false;
-    }
+    /** @var list<array{key: string, label: string, value: float}>|null */
+    private ?array $breakdown = null;
 
     public function updatedDimension(): void
     {
-        $this->selectedKey = null;
+        $this->breakdown = null;
     }
 
     public function updatedMetric(): void
     {
-        $this->selectedKey = null;
-    }
-
-    public function selectGroup(string $key): void
-    {
-        $this->selectedKey = $this->selectedKey === $key ? null : $key;
-    }
-
-    public function clearSelection(): void
-    {
-        $this->selectedKey = null;
+        $this->breakdown = null;
     }
 
     /**
+     * The top five groups only; the widget is a leaderboard, not a full report.
+     *
      * @return list<array{key: string, label: string, value: float}>
      */
     public function getBreakdown(): array
     {
-        return array_slice($this->service()->breakdown($this->dimension, $this->metric), 0, 10);
+        return $this->breakdown ??= array_slice(
+            $this->service()->breakdown($this->dimension, $this->metric),
+            0,
+            5,
+        );
     }
 
     /**
-     * @return array{rows: list<array<string, mixed>>, count: int, total: float}
+     * Breakdown rows ready to render: money string, share of the total and the
+     * bar width relative to the largest group.
+     *
+     * @return list<array{key: string, label: string, amount: string, share: float, width: float}>
      */
-    public function getInvoices(): array
+    public function getGroups(): array
     {
-        return $this->service()->invoices($this->dimension, $this->metric, $this->selectedKey);
+        $groups = $this->getBreakdown();
+        $total = array_sum(array_column($groups, 'value'));
+        $peak = $groups === [] ? 1.0 : max(1.0, ...array_column($groups, 'value'));
+
+        return array_map(fn (array $group): array => [
+            'key' => $group['key'],
+            'label' => $group['label'],
+            'amount' => $this->money($group['value']),
+            'share' => $total > 0 ? round($group['value'] / $total * 100, 1) : 0.0,
+            'width' => max(1.5, round($group['value'] / $peak * 100, 1)),
+        ], $groups);
     }
 
-    public function getDashboardLabel(): string
+    public function getTotal(): float
     {
-        if ($this->selectedKey === null) {
-            return 'All invoices';
-        }
+        return array_sum(array_column($this->getBreakdown(), 'value'));
+    }
 
-        foreach ($this->getBreakdown() as $group) {
-            if ($group['key'] === $this->selectedKey) {
-                return $group['label'];
-            }
-        }
+    public function getSummary(): string
+    {
+        $groups = count($this->getBreakdown());
 
-        return 'All invoices';
+        return $this->money($this->getTotal()).' · '.$groups.' '.$this->groupNoun($groups);
     }
 
     /**
@@ -105,6 +109,20 @@ class SalesRevenueByInvoiceWidget extends Widget
             'total' => 'Total Amount',
             'paid' => 'Paid Amount',
         ];
+    }
+
+    private function groupNoun(int $count): string
+    {
+        $noun = match ($this->dimension) {
+            'sales_rep' => 'sales rep',
+            'sales_supervisor' => 'supervisor',
+            'principal' => 'principal',
+            'marketing' => 'marketing channel',
+            'customer' => 'customer',
+            default => 'territory',
+        };
+
+        return str($noun)->plural($count)->toString();
     }
 
     private function service(): SalesRevenueByInvoiceService
