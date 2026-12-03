@@ -81,7 +81,7 @@ class SalesDashboard extends BaseDashboard
     public function filtersForm(Schema $schema): Schema
     {
         return $schema->components([
-            $this->periodFilterSection(),
+            $this->periodFilter(),
         ]);
     }
 }

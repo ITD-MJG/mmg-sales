@@ -4,7 +4,6 @@ namespace App\Filament\Pages\Concerns;
 
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
 
 /**
  * Month-and-year Period filter shared by the dashboards.
@@ -31,23 +30,20 @@ trait HasPeriodFilter
         $this->getFiltersForm()->fill($this->filters);
     }
 
-    protected function periodFilterSection(): Section
+    protected function periodFilter(): Grid
     {
-        return Section::make('Period')
-            ->description('Leave both empty to show the current year.')
+        return Grid::make(['default' => 1, 'sm' => 2])
             ->columnSpanFull()
             ->schema([
-                Grid::make(['default' => 1, 'sm' => 2])
-                    ->schema([
-                        Select::make('month')
-                            ->label('Month')
-                            ->options(self::monthOptions())
-                            ->placeholder('All months'),
-                        Select::make('year')
-                            ->label('Year')
-                            ->options(self::yearOptions())
-                            ->placeholder('All years'),
-                    ]),
+                Select::make('month')
+                    ->label('Month')
+                    ->options(self::monthOptions())
+                    ->placeholder('All months')
+                    ->helperText('Leave both empty to show the current year.'),
+                Select::make('year')
+                    ->label('Year')
+                    ->options(self::yearOptions())
+                    ->placeholder('All years'),
             ]);
     }
 

@@ -49,18 +49,35 @@
                 <div class="grid grid-cols-1 gap-y-5">
                     @foreach ($groups as $group)
                         <div wire:key="sales-revenue-group-{{ $group['key'] }}">
-                            <div class="flex items-baseline justify-between gap-3">
-                                <span
-                                    class="truncate text-sm font-medium text-gray-700 dark:text-gray-200"
-                                    title="{{ $group['label'] }}"
+                            @if ($group['url'])
+                                <a
+                                    href="{{ $group['url'] }}"
+                                    wire:navigate
+                                    class="group -mx-2 flex items-baseline justify-between gap-3 rounded-lg px-2 py-1 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-white/5"
+                                    title="Show the orders behind this row"
                                 >
-                                    {{ $group['label'] }}
-                                </span>
+                                    <span class="truncate text-sm font-medium text-gray-700 group-hover:text-primary-600 dark:text-gray-200 dark:group-hover:text-primary-400">
+                                        {{ $group['label'] }}
+                                    </span>
 
-                                <span class="shrink-0 text-2xl font-semibold tabular-nums tracking-tight text-gray-950 dark:text-white">
-                                    {{ $group['amount'] }}
-                                </span>
-                            </div>
+                                    <span class="shrink-0 text-2xl font-semibold tabular-nums tracking-tight text-gray-950 dark:text-white">
+                                        {{ $group['amount'] }}
+                                    </span>
+                                </a>
+                            @else
+                                <div class="flex items-baseline justify-between gap-3">
+                                    <span
+                                        class="truncate text-sm font-medium text-gray-700 dark:text-gray-200"
+                                        title="{{ $group['label'] }}"
+                                    >
+                                        {{ $group['label'] }}
+                                    </span>
+
+                                    <span class="shrink-0 text-2xl font-semibold tabular-nums tracking-tight text-gray-950 dark:text-white">
+                                        {{ $group['amount'] }}
+                                    </span>
+                                </div>
+                            @endif
 
                             <div class="mt-2 flex items-center gap-3">
                                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">

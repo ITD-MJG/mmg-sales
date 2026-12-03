@@ -2,8 +2,11 @@
 
 use App\Filament\Pages\SalesDashboard;
 use App\Filament\Widgets\SalesRevenueByInvoiceWidget;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PaymentStatus;
+use App\Models\Principal;
+use App\Models\Territory;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,6 +40,97 @@ function marchFilters(): array
 {
     return ['pageFilters' => ['start_date' => '2026-03-01', 'end_date' => '2026-03-31']];
 }
+
+test('each breakdown row links to the orders it counts', function () {
+    $territory = Territory::factory()->create();
+    $supervisor = User::factory()->create();
+    $marketing = User::factory()->create();
+    $customer = Customer::factory()->create();
+    $principal = Principal::factory()->create();
+    $principal->marketingUsers()->attach($marketing->id);
+    $sales = User::factory()->create(['territory_id' => $territory->id, 'manager_id' => $supervisor->id]);
+
+    $order = Order::factory()->create([
+        'sales_id' => $sales->id,
+        'end_customer_id' => $customer->id,
+        'principal_id' => $principal->id,
+        'total_amount' => 500,
+        'order_date' => '2026-03-20',
+    ]);
+
+    PaymentStatus::create([
+        'order_id' => $order->id,
+        'status' => 'partial',
+        'amount' => 500,
+        'effective_date' => '2026-03-21',
+    ]);
+
+    $dimensions = [
+        'territory' => ['territory_id', $territory->id],
+        'sales_rep' => ['sales_id', $sales->id],
+        'sales_supervisor' => ['sales_supervisor_id', $supervisor->id],
+        'principal' => ['principal_id', $principal->id],
+        'marketing' => ['marketing_id', $marketing->id],
+        'customer' => ['customer_id', $customer->id],
+    ];
+
+    foreach ($dimensions as $dimension => [$filter, $id]) {
+        $groups = Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+            ->set('dimension', $dimension)
+            ->instance()
+            ->getGroups();
+
+        $group = collect($groups)->first(fn (array $group): bool => (string) $group['key'] === (string) $id);
+
+        expect($group)->not->toBeNull("{$dimension} should list the order's row")
+            ->and($group['url'])->toBeString();
+
+        parse_str((string) parse_url($group['url'], PHP_URL_QUERY), $query);
+
+        expect($query['filters'][$filter]['value'])->toBe((string) $id)
+            ->and($query['filters']['order_month']['value'])->toBe('2026-03')
+            ->and($query['filters']['payment_status']['values'])->toContain('full', 'partial');
+    }
+});
+
+test('following a breakdown link opens exactly the orders it counted', function () {
+    $sales = User::factory()->create();
+    $otherSales = User::factory()->create();
+
+    $counted = Order::factory()->create(['sales_id' => $sales->id, 'total_amount' => 400, 'order_date' => '2026-03-05']);
+    $unpaid = Order::factory()->create(['sales_id' => $sales->id, 'total_amount' => 900, 'order_date' => '2026-03-06']);
+    $other = Order::factory()->create(['sales_id' => $otherSales->id, 'total_amount' => 700, 'order_date' => '2026-03-07']);
+
+    PaymentStatus::create(['order_id' => $counted->id, 'status' => 'full', 'amount' => 400, 'effective_date' => '2026-03-05']);
+    PaymentStatus::create(['order_id' => $other->id, 'status' => 'full', 'amount' => 700, 'effective_date' => '2026-03-07']);
+
+    $group = collect(Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+        ->set('dimension', 'sales_rep')
+        ->instance()
+        ->getGroups())->first(fn (array $row): bool => (string) $row['key'] === (string) $sales->id);
+
+    $this->get($group['url'])
+        ->assertOk()
+        ->assertSee($counted->order_number)
+        ->assertDontSee($unpaid->order_number)
+        ->assertDontSee($other->order_number);
+});
+
+test('the unassigned bucket is not linked', function () {
+    $groups = collect(Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())->instance()->getGroups());
+
+    $unassigned = $groups->first(fn (array $group): bool => $group['key'] === 'unassigned');
+
+    expect($unassigned)->not->toBeNull()
+        ->and($unassigned['url'])->toBeNull();
+});
+
+test('the breakdown rows render as links to the orders list', function () {
+    Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+        ->set('dimension', 'sales_rep')
+        ->assertSee('orders?filters', false)
+        ->assertSee('wire:navigate', false);
+});
 
 test('the widget renders its heading, summary and group value', function () {
     Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
@@ -154,5 +248,6 @@ test('the widget renders an empty state when the period has no invoices', functi
 test('the sales dashboard hosts the widget with a period filter form', function () {
     Livewire::test(SalesDashboard::class)
         ->assertSee('Sales Revenue (By Invoice)')
-        ->assertSee('Period');
+        ->assertSee('Month')
+        ->assertSee('Year');
 });

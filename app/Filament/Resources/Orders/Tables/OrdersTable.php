@@ -5,7 +5,11 @@ namespace App\Filament\Resources\Orders\Tables;
 use App\Filament\Actions\UpdateDeliveryAction;
 use App\Filament\Actions\UpdatePaymentAction;
 use App\Filament\Traits\HasVisibilityScope;
+use App\Models\Customer;
 use App\Models\Order;
+use App\Models\Principal;
+use App\Models\Territory;
+use App\Models\User;
 use Carbon\Carbon;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -167,6 +171,72 @@ class OrdersTable
                         'pending' => 'Pending',
                     ])
                     ->query(fn (Builder $query, array $data): Builder => self::whereDeliveryStatusIn($query, $data['values'] ?? [])),
+                SelectFilter::make('order_year')
+                    ->label('Year')
+                    ->options(fn (): array => self::yearOptions())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereYear('order_date', (int) $data['value'])
+                        : $query),
+
+                SelectFilter::make('sales_id')
+                    ->label('Sales Rep')
+                    ->searchable()
+                    ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->where('orders.sales_id', $data['value'])
+                        : $query),
+
+                SelectFilter::make('territory_id')
+                    ->label('Territory')
+                    ->searchable()
+                    ->options(fn (): array => Territory::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.territory_id', $data['value']))
+                        : $query),
+
+                SelectFilter::make('sales_supervisor_id')
+                    ->label('Sales Supervisor')
+                    ->searchable()
+                    ->options(fn (): array => User::query()
+                        ->whereIn('id', User::query()->whereNotNull('manager_id')->select('manager_id'))
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.manager_id', $data['value']))
+                        : $query),
+
+                SelectFilter::make('customer_id')
+                    ->label('Customer')
+                    ->searchable()
+                    ->options(fn (): array => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->where('orders.end_customer_id', $data['value'])
+                        : $query),
+
+                SelectFilter::make('principal_id')
+                    ->label('Principal')
+                    ->searchable()
+                    ->options(fn (): array => Principal::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->where(fn (Builder $order): Builder => $order
+                            ->where('orders.principal_id', $data['value'])
+                            ->orWhereHas('orderItems', fn (Builder $item): Builder => $item->where('order_items.principal_id', $data['value'])))
+                        : $query),
+
+                SelectFilter::make('marketing_id')
+                    ->label('Marketing')
+                    ->searchable()
+                    ->options(fn (): array => User::query()
+                        ->whereIn('id', Principal::query()->join('principal_user', 'principal_user.principal_id', '=', 'principals.id')->select('principal_user.user_id'))
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->where(fn (Builder $order): Builder => $order
+                            ->whereHas('principal.marketingUsers', fn (Builder $user): Builder => $user->where('users.id', $data['value']))
+                            ->orWhereHas('orderItems.principal.marketingUsers', fn (Builder $user): Builder => $user->where('users.id', $data['value'])))
+                        : $query),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -199,6 +269,21 @@ class OrdersTable
             ->mapWithKeys(fn (Order $order): array => [
                 sprintf('%04d-%02d', $order->tahun, $order->bulan) => Carbon::create($order->tahun, $order->bulan, 1)->translatedFormat('F Y'),
             ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function yearOptions(): array
+    {
+        return Order::query()
+            ->whereNotNull('tahun')
+            ->select('tahun')
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->pluck('tahun')
+            ->mapWithKeys(fn (int $year): array => [$year => (string) $year])
             ->all();
     }
 

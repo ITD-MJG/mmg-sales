@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\DTOs\ReportFilterData;
+use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Widgets\Concerns\FormatsKpiValues;
 use App\Services\Reports\SalesRevenueByInvoiceService;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -70,6 +71,7 @@ class SalesRevenueByInvoiceWidget extends Widget
             'amount' => $this->money($group['value']),
             'share' => $total > 0 ? round($group['value'] / $total * 100, 1) : 0.0,
             'width' => max(1.5, round($group['value'] / $peak * 100, 1)),
+            'url' => $this->orderUrl($group['key']),
         ], $groups);
     }
 
@@ -109,6 +111,53 @@ class SalesRevenueByInvoiceWidget extends Widget
             'total' => 'Total Amount',
             'paid' => 'Paid Amount',
         ];
+    }
+
+    /**
+     * Orders list URL for one breakdown row, or null for the unassigned bucket.
+     */
+    private function orderUrl(string $key): ?string
+    {
+        if (! ctype_digit($key)) {
+            return null;
+        }
+
+        $filter = match ($this->dimension) {
+            'sales_rep' => 'sales_id',
+            'sales_supervisor' => 'sales_supervisor_id',
+            'principal' => 'principal_id',
+            'marketing' => 'marketing_id',
+            'customer' => 'customer_id',
+            default => 'territory_id',
+        };
+
+        return OrderResource::getUrl('index', [
+            'filters' => [
+                $filter => ['value' => $key],
+                'payment_status' => ['values' => ['partial', 'full']],
+                ...$this->periodFilters(),
+            ],
+        ]);
+    }
+
+    /**
+     * The dashboard period as Orders list filters, so the link counts the same orders.
+     *
+     * @return array<string, array{value: string}>
+     */
+    private function periodFilters(): array
+    {
+        $filters = ReportFilterData::fromArray($this->pageFilters ?? []);
+
+        return match (true) {
+            $filters->startDate->isSameMonth($filters->endDate) => [
+                'order_month' => ['value' => $filters->startDate->format('Y-m')],
+            ],
+            $filters->startDate->isSameYear($filters->endDate) => [
+                'order_year' => ['value' => (string) $filters->startDate->year],
+            ],
+            default => [],
+        };
     }
 
     private function groupNoun(int $count): string
