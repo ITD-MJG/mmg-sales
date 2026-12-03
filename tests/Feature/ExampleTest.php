@@ -1,7 +1,7 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
+use App\Filament\Pages\Dashboard;
 
-    $response->assertStatus(200);
+test('the site root sends visitors to the panel dashboard', function () {
+    $this->get('/')->assertRedirect(Dashboard::getUrl());
 });

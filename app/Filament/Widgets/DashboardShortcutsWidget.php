@@ -18,7 +18,7 @@ class DashboardShortcutsWidget extends Widget
     /**
      * Filament renders widgets lazily by default, which would fetch this group
      * in a second request and show a loading placeholder on every dashboard
-     * change. It is the only way to reach the dashboards now, so render it
+     * change. It is the only way to reach Analytics, so render it
      * inline instead.
      */
     protected static bool $isLazy = false;

@@ -28,6 +28,7 @@ use App\Filament\Widgets\TargetVsAchievementChart;
 use App\Filament\Widgets\UpcomingLeadsWidget;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Facades\Filament;
 use Filament\Widgets\WidgetConfiguration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -183,13 +184,13 @@ it('omits the shortcuts widget for a user with neither dashboard permission', fu
         ->assertDontSee(AnalyticsDashboard::getUrl(), escape: false);
 });
 
-it('keeps the Sales and Analytics dashboards out of the sidebar', function () {
+it('lists Sales in the sidebar and keeps Analytics out of it', function () {
     expect(Dashboard::shouldRegisterNavigation())->toBeTrue()
-        ->and(SalesDashboard::shouldRegisterNavigation())->toBeFalse()
+        ->and(SalesDashboard::shouldRegisterNavigation())->toBeTrue()
         ->and(AnalyticsDashboard::shouldRegisterNavigation())->toBeFalse();
 });
 
-it('still serves both dashboards at their own URL without a nav item', function (string $page) {
+it('still serves each dashboard at its own URL', function (string $page) {
     $user = User::factory()->create();
     $user->assignRole('Super Admin');
     actingAs($user);
@@ -198,6 +199,36 @@ it('still serves both dashboards at their own URL without a nav item', function 
 })->with([
     'sales' => [SalesDashboard::class],
     'analytics' => [AnalyticsDashboard::class],
+]);
+
+it('lands a sales user on the Sales dashboard after signing in', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('view_sales_dashboard');
+    actingAs($user);
+
+    expect(Filament::getHomeUrl())->toBe(SalesDashboard::getUrl());
+});
+
+it('lands everyone else on the homepage', function () {
+    $user = User::factory()->create();
+    actingAs($user);
+
+    expect(Filament::getHomeUrl())->toBe(Dashboard::getUrl());
+});
+
+it('sends the site root to the dashboard the visitor may open', function (bool $canSeeSales, string $expectedPage) {
+    $user = User::factory()->create();
+
+    if ($canSeeSales) {
+        $user->givePermissionTo('view_sales_dashboard');
+    }
+
+    actingAs($user);
+
+    $this->get('/')->assertRedirect($expectedPage::getUrl());
+})->with([
+    'sales user' => [true, SalesDashboard::class],
+    'everyone else' => [false, Dashboard::class],
 ]);
 
 function shortcutAnchor(string $html, string $url): string

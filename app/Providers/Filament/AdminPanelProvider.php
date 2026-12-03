@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\SalesDashboard;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -45,6 +46,11 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            // Sales users land on their own numbers. Everyone else keeps the
+            // homepage: the Sales dashboard is gated on view_sales_dashboard.
+            ->homeUrl(fn (): string => auth()->user()?->can('view_sales_dashboard')
+                ? SalesDashboard::getUrl()
+                : Dashboard::getUrl())
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->profile()
