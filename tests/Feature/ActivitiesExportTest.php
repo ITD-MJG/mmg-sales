@@ -93,5 +93,6 @@ it('includes the lead code in the export', function () {
     $index = array_search('Lead Code', $headings, true);
 
     expect($index)->not->toBeFalse()
-        ->and($row[$index])->toBe($activity->lead->lead_code);
+        ->and($row[$index])->toBe($activity->lead->lead_code)
+        ->and(array_search('Lead', $headings, true))->toBeFalse();
 });
