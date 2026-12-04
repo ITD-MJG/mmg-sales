@@ -114,13 +114,17 @@ class SalesRevenueByInvoiceWidget extends Widget
     }
 
     /**
-     * Orders list URL for one breakdown row, or null for the unassigned bucket.
+     * Orders list URL for one breakdown row, including the unassigned bucket.
      */
     private function orderUrl(string $key): ?string
     {
-        if (! ctype_digit($key)) {
+        $isUnassigned = in_array($key, ['unassigned', 'marketing:unassigned'], true);
+
+        if (! ctype_digit($key) && ! $isUnassigned) {
             return null;
         }
+
+        $key = $isUnassigned ? 'unassigned' : $key;
 
         $filter = match ($this->dimension) {
             'sales_rep' => 'sales_id',

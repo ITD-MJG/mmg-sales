@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Orders\Tables;
 
+use App\Enums\Role as RoleEnum;
+use App\Models\Department;
 use App\Filament\Actions\UpdateDeliveryAction;
 use App\Filament\Actions\UpdatePaymentAction;
 use App\Filament\Traits\HasVisibilityScope;
@@ -19,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Spatie\Permission\Models\Role;
 
 class OrdersTable
 {
@@ -181,61 +184,76 @@ class OrdersTable
                 SelectFilter::make('sales_id')
                     ->label('Sales Rep')
                     ->searchable()
-                    ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + User::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->where('orders.sales_id', $data['value'])
+                        ? ($data['value'] === 'unassigned'
+                            ? self::unassignedSalesRep($query)
+                            : $query->where('orders.sales_id', $data['value']))
                         : $query),
 
                 SelectFilter::make('territory_id')
                     ->label('Territory')
                     ->searchable()
-                    ->options(fn (): array => Territory::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + Territory::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.territory_id', $data['value']))
+                        ? ($data['value'] === 'unassigned'
+                            ? self::unassignedTerritory($query)
+                            : $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.territory_id', $data['value'])))
                         : $query),
 
                 SelectFilter::make('sales_supervisor_id')
                     ->label('Sales Supervisor')
                     ->searchable()
-                    ->options(fn (): array => User::query()
-                        ->whereIn('id', User::query()->whereNotNull('manager_id')->select('manager_id'))
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + Role::query()
+                        ->whereIn('name', [
+                            RoleEnum::SalesSupervisorClinicalDiagnostic->value,
+                            RoleEnum::SalesSupervisorLifeScience->value,
+                        ])
                         ->orderBy('name')
                         ->pluck('name', 'id')
                         ->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.manager_id', $data['value']))
+                        ? ($data['value'] === 'unassigned'
+                            ? self::unassignedSalesSupervisor($query)
+                            : $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.manager_id', $data['value'])))
                         : $query),
 
                 SelectFilter::make('customer_id')
                     ->label('Customer')
                     ->searchable()
-                    ->options(fn (): array => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->where('orders.end_customer_id', $data['value'])
+                        ? ($data['value'] === 'unassigned'
+                            ? self::unassignedCustomer($query)
+                            : $query->where('orders.end_customer_id', $data['value']))
                         : $query),
 
                 SelectFilter::make('principal_id')
                     ->label('Principal')
                     ->searchable()
-                    ->options(fn (): array => Principal::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + Principal::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->where(fn (Builder $order): Builder => $order
-                            ->where('orders.principal_id', $data['value'])
-                            ->orWhereHas('orderItems', fn (Builder $item): Builder => $item->where('order_items.principal_id', $data['value'])))
+                        ? ($data['value'] === 'unassigned'
+                            ? self::unassignedPrincipal($query)
+                            : $query->where(fn (Builder $order): Builder => $order
+                                ->where('orders.principal_id', $data['value'])
+                                ->orWhereHas('orderItems', fn (Builder $item): Builder => $item->where('order_items.principal_id', $data['value']))))
                         : $query),
 
                 SelectFilter::make('marketing_id')
                     ->label('Marketing')
                     ->searchable()
-                    ->options(fn (): array => User::query()
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + User::query()
                         ->whereIn('id', Principal::query()->join('principal_user', 'principal_user.principal_id', '=', 'principals.id')->select('principal_user.user_id'))
                         ->orderBy('name')
                         ->pluck('name', 'id')
                         ->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->where(fn (Builder $order): Builder => $order
-                            ->whereHas('principal.marketingUsers', fn (Builder $user): Builder => $user->where('users.id', $data['value']))
-                            ->orWhereHas('orderItems.principal.marketingUsers', fn (Builder $user): Builder => $user->where('users.id', $data['value'])))
+                        ? ($data['value'] === 'unassigned'
+                            ? self::unassignedMarketing($query)
+                            : $query->where(fn (Builder $order): Builder => $order
+                                ->whereHas('principal.marketingUsers', fn (Builder $user): Builder => $user->where('users.id', $data['value']))
+                                ->orWhereHas('orderItems.principal.marketingUsers', fn (Builder $user): Builder => $user->where('users.id', $data['value']))))
                         : $query),
             ])
             ->recordActions([
@@ -335,5 +353,63 @@ class OrdersTable
                 });
             }
         });
+    }
+
+    private static function unassignedTerritory(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $order): Builder => $order
+            ->whereNull('orders.sales_id')
+            ->orWhereHas('sales', fn (Builder $sales): Builder => $sales->whereNull('users.territory_id')));
+    }
+
+    private static function unassignedSalesRep(Builder $query): Builder
+    {
+        return $query->whereNull('orders.sales_id');
+    }
+
+    private static function unassignedSalesSupervisor(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $order): Builder => $order
+            ->whereNull('orders.sales_id')
+            ->orWhereDoesntHave('sales', function (Builder $sales): void {
+                $sales->where(fn (Builder $candidate): Builder => $candidate
+                    ->where(fn (Builder $supervisor): Builder => self::whereSalesSupervisor($supervisor))
+                    ->orWhereHas('manager', fn (Builder $manager): Builder => self::whereSalesSupervisor($manager)));
+            }));
+    }
+
+    private static function whereSalesSupervisor(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('department', fn (Builder $department): Builder => $department->where('name', Department::SALES))
+            ->whereHas('roles', fn (Builder $roles): Builder => $roles->whereIn('name', [
+                RoleEnum::SalesSupervisorClinicalDiagnostic->value,
+                RoleEnum::SalesSupervisorLifeScience->value,
+            ]));
+    }
+
+    private static function unassignedCustomer(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $order): Builder => $order
+            ->whereNull('orders.end_customer_id')
+            ->orWhereIn('orders.end_customer_id', [0, '']));
+    }
+
+    private static function unassignedPrincipal(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('orders.principal_id')
+            ->whereDoesntHave('orderItems', fn (Builder $item): Builder => $item->whereNotNull('order_items.principal_id'));
+    }
+
+    private static function unassignedMarketing(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $order): Builder => $order
+            ->where(fn (Builder $header): Builder => $header
+                ->whereNull('orders.principal_id')
+                ->orWhereRaw('NOT EXISTS (SELECT 1 FROM principal_user pu WHERE pu.principal_id = orders.principal_id)'))
+            ->where(fn (Builder $items): Builder => $items
+                ->whereDoesntHave('orderItems')
+                ->orWhereDoesntHave('orderItems', fn (Builder $item): Builder => $item->whereHas('principal.marketingUsers'))));
     }
 }

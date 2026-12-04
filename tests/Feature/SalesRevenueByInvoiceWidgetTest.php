@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\Role as RoleEnum;
 use App\Filament\Pages\SalesDashboard;
 use App\Filament\Widgets\SalesRevenueByInvoiceWidget;
+use App\Models\Department;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PaymentStatus;
@@ -10,6 +12,7 @@ use App\Models\Territory;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role as PermissionRole;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -43,7 +46,10 @@ function marchFilters(): array
 
 test('each breakdown row links to the orders it counts', function () {
     $territory = Territory::factory()->create();
-    $supervisor = User::factory()->create();
+    $department = Department::factory()->create(['name' => Department::SALES]);
+    $supervisor = User::factory()->create(['department_id' => $department->id]);
+    PermissionRole::findOrCreate(RoleEnum::SalesSupervisorClinicalDiagnostic->value, 'web');
+    $supervisor->assignRole(RoleEnum::SalesSupervisorClinicalDiagnostic->value);
     $marketing = User::factory()->create();
     $customer = Customer::factory()->create();
     $principal = Principal::factory()->create();
@@ -116,13 +122,17 @@ test('following a breakdown link opens exactly the orders it counted', function 
         ->assertDontSee($other->order_number);
 });
 
-test('the unassigned bucket is not linked', function () {
+test('the unassigned bucket links to unassigned orders', function () {
     $groups = collect(Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())->instance()->getGroups());
 
     $unassigned = $groups->first(fn (array $group): bool => $group['key'] === 'unassigned');
 
     expect($unassigned)->not->toBeNull()
-        ->and($unassigned['url'])->toBeNull();
+        ->and($unassigned['url'])->toBeString();
+
+    parse_str((string) parse_url($unassigned['url'], PHP_URL_QUERY), $query);
+
+    expect($query['filters']['territory_id']['value'])->toBe('unassigned');
 });
 
 test('the breakdown rows render as links to the orders list', function () {
