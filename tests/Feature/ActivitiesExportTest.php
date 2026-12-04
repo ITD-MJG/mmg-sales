@@ -30,10 +30,12 @@ it('can export activities to excel', function () {
 
     Activity::factory()->count(5)->create();
 
+    $this->travelTo('2026-12-04 16:55:30');
+
     livewire(ListActivities::class)
         ->callTableAction('exportExcel');
 
-    Excel::assertDownloaded('activities-export-'.now()->format('Y-m-d').'.xlsx', function (ActivitiesExport $export) {
+    Excel::assertDownloaded('activities-export-2026-12-04_165530.xlsx', function (ActivitiesExport $export) {
         return true;
     });
 });
@@ -71,11 +73,13 @@ it('can export filtered activities to excel', function () {
     Activity::factory()->count(3)->create(['customer_id' => $customer1->id]);
     Activity::factory()->count(2)->create(['customer_id' => $customer2->id]);
 
+    $this->travelTo('2026-12-04 16:55:30');
+
     livewire(ListActivities::class)
         ->filterTable('customer', $customer1->id)
         ->callTableAction('exportExcel');
 
-    Excel::assertDownloaded('activities-export-'.now()->format('Y-m-d').'.xlsx', function (ActivitiesExport $export) {
+    Excel::assertDownloaded('activities-export-2026-12-04_165530.xlsx', function (ActivitiesExport $export) {
         return true;
     });
 });

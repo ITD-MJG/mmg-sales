@@ -210,7 +210,7 @@ class ActivitiesTable
                     ->action(function ($query) {
                         return Excel::download(
                             new ActivitiesExport($query),
-                            'activities-export-'.now()->format('Y-m-d').'.xlsx'
+                            'activities-export-'.now()->format('Y-m-d_His').'.xlsx'
                         );
                     }),
             ])
