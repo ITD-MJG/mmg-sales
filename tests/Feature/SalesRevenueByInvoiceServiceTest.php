@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\Role as RoleEnum;
+use Spatie\Permission\Models\Role as PermissionRole;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Order;
@@ -105,18 +107,82 @@ test('customer groups by end customer', function () {
         ->toMatchArray(['Acme' => 1000.0, 'Beta' => 500.0]);
 });
 
-test('sales supervisor groups by the reps manager', function () {
-    $manager = User::factory()->create(['name' => 'Boss']);
-    $rep = User::factory()->create(['manager_id' => $manager->id]);
-    paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
+test('sales supervisor groups by the reps manager when that manager is a sales supervisor', function () {
+    PermissionRole::findOrCreate(RoleEnum::SalesSupervisorClinicalDiagnostic->value, 'web');
+    $department = Department::factory()->create(['name' => Department::SALES]);
 
-    $rows = (new SalesRevenueByInvoiceService(
-        Carbon::parse('2026-03-01'),
-        Carbon::parse('2026-03-31'),
-        $manager,
+    $manager = User::factory()->create(['department_id' => $department->id]);
+    $manager->assignRole(RoleEnum::SalesSupervisorClinicalDiagnostic->value);
+
+    $rep = User::factory()->create(['manager_id' => $manager->id]);
+    paidOrder($rep, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
+        'principal_id' => Principal::factory(),
+        'end_customer_id' => Customer::factory(),
+    ]);
+
+    $breakdown = (new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-01-01'),
+        Carbon::parse('2026-12-31'),
+        null,
+        false,
     ))->breakdown('sales_supervisor', 'total');
 
-    expect($rows[0])->toMatchArray(['key' => (string) $manager->id, 'label' => 'Boss', 'value' => 1000.0]);
+    expect($breakdown)->toContainEqual([
+        'key' => (string) $manager->id,
+        'label' => $manager->name,
+        'value' => 1000.0,
+    ]);
+});
+
+test('sales supervisor groups by the sales user when that user is a sales supervisor', function () {
+    PermissionRole::findOrCreate(RoleEnum::SalesSupervisorLifeScience->value, 'web');
+    $department = Department::factory()->create(['name' => Department::SALES]);
+
+    $supervisor = User::factory()->create(['department_id' => $department->id]);
+    $supervisor->assignRole(RoleEnum::SalesSupervisorLifeScience->value);
+    $supervisor->update(['manager_id' => User::factory()->create()->id]);
+
+    paidOrder($supervisor, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
+        'principal_id' => Principal::factory(),
+        'end_customer_id' => Customer::factory(),
+    ]);
+
+    $breakdown = (new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-01-01'),
+        Carbon::parse('2026-12-31'),
+        null,
+        false,
+    ))->breakdown('sales_supervisor', 'total');
+
+    expect($breakdown)->toContainEqual([
+        'key' => (string) $supervisor->id,
+        'label' => $supervisor->name,
+        'value' => 1000.0,
+    ]);
+});
+
+test('sales supervisor leaves orders unassigned when the manager is not a sales supervisor', function () {
+    $department = Department::factory()->create(['name' => Department::SALES]);
+    $manager = User::factory()->create(['department_id' => $department->id]);
+    $rep = User::factory()->create(['manager_id' => $manager->id]);
+
+    paidOrder($rep, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
+        'principal_id' => Principal::factory(),
+        'end_customer_id' => Customer::factory(),
+    ]);
+
+    $breakdown = (new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-01-01'),
+        Carbon::parse('2026-12-31'),
+        null,
+        false,
+    ))->breakdown('sales_supervisor', 'total');
+
+    expect($breakdown)->toContainEqual([
+        'key' => 'unassigned',
+        'label' => 'Unassigned',
+        'value' => 1000.0,
+    ]);
 });
 
 test('principal split follows line subtotals', function () {

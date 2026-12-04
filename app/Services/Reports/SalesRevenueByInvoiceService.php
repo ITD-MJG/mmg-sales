@@ -2,6 +2,8 @@
 
 namespace App\Services\Reports;
 
+use App\Enums\Role;
+use App\Models\Department;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Order;
@@ -111,7 +113,7 @@ final class SalesRevenueByInvoiceService
     private function weights(Order $order): array
     {
         $principals = $this->principalWeights($order);
-
+        $supervisor = $this->salesSupervisorFor($order);
         return [
             'territory' => [
                 $this->key($order->sales?->territory_id) => [
@@ -126,8 +128,8 @@ final class SalesRevenueByInvoiceService
                 ],
             ],
             'sales_supervisor' => [
-                $this->key($order->sales?->manager_id) => [
-                    'label' => $order->sales?->manager?->name ?? 'Unassigned',
+                $this->key($supervisor?->id) => [
+                    'label' => $supervisor?->name ?? 'Unassigned',
                     'weight' => 1.0,
                 ],
             ],
@@ -140,6 +142,31 @@ final class SalesRevenueByInvoiceService
             'principal' => $principals,
             'marketing' => $this->marketingWeights($order, $principals),
         ];
+    }
+
+    private function salesSupervisorFor(Order $order): ?User
+    {
+        $sales = $order->sales;
+
+        if ($this->isSalesSupervisor($sales)) {
+            return $sales;
+        }
+
+        $manager = $sales?->manager;
+
+        return $this->isSalesSupervisor($manager) ? $manager : null;
+    }
+
+    private function isSalesSupervisor(?User $user): bool
+    {
+        if ($user === null || $user->department?->name !== Department::SALES) {
+            return false;
+        }
+
+        return $user->hasAnyRole([
+            Role::SalesSupervisorClinicalDiagnostic->value,
+            Role::SalesSupervisorLifeScience->value,
+        ]);
     }
 
     /**
