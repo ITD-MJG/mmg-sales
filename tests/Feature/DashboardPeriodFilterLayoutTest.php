@@ -37,6 +37,9 @@ it('renders the period filter as one row without a section card', function (stri
             ->all())->toBe(['month', 'year']);
 
     expect(collect($components[0]->getChildComponents())->every(fn ($component): bool => $component instanceof Select))->toBeTrue();
+    expect($components[0]->hasInlineLabel())->toBeTrue()
+        ->and(collect($components[0]->getChildComponents())->every(fn ($component): bool => $component->hasInlineLabel()))->toBeTrue();
+    expect($components[0]->getChildComponents()[0]->getHelperTextId())->toBeNull();
 })->with([
     'sales' => [SalesDashboard::class],
     'analytics' => [AnalyticsDashboard::class],

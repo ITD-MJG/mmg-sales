@@ -34,12 +34,12 @@ trait HasPeriodFilter
     {
         return Grid::make(['default' => 1, 'sm' => 2])
             ->columnSpanFull()
+            ->inlineLabel()
             ->schema([
                 Select::make('month')
                     ->label('Month')
                     ->options(self::monthOptions())
-                    ->placeholder('All months')
-                    ->helperText('Leave both empty to show the current year.'),
+                    ->placeholder('All months'),
                 Select::make('year')
                     ->label('Year')
                     ->options(self::yearOptions())
