@@ -23,6 +23,9 @@ class LeadInfolist
                         Section::make('Lead Details')
                             ->columns(2)
                             ->schema([
+                                TextEntry::make('lead_code')
+                                    ->label('Lead Code')
+                                    ->copyable(),
                                 TextEntry::make('customer_name')
                                     ->label('Customer')
                                     ->weight('bold')

@@ -79,3 +79,15 @@ it('can export filtered activities to excel', function () {
         return true;
     });
 });
+
+it('includes the lead code in the export', function () {
+    $activity = Activity::factory()->create();
+    $export = new ActivitiesExport();
+
+    $headings = $export->headings();
+    $row = $export->map($activity->load('lead'));
+    $index = array_search('Lead Code', $headings, true);
+
+    expect($index)->not->toBeFalse()
+        ->and($row[$index])->toBe($activity->lead->lead_code);
+});
