@@ -3,13 +3,14 @@
 namespace App\Filament\Resources\Activities\Tables;
 
 use App\Enums\Role;
-use App\Exports\ActivitiesExport;
+use App\Exports\ActivitiesWorkbookExport;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Activity;
 use App\Models\ActivityComment;
 use App\Models\User;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -20,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -209,7 +211,7 @@ class ActivitiesTable
                     ->color('success')
                     ->action(function ($query) {
                         return Excel::download(
-                            new ActivitiesExport($query),
+                            new ActivitiesWorkbookExport($query),
                             'activities-export-'.now()->format('Y-m-d_His').'.xlsx'
                         );
                     }),
@@ -239,6 +241,14 @@ class ActivitiesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('bulkExportExcel')
+                        ->label('Bulk Export to Excel')
+                        ->icon('heroicon-o-arrow-down-tray')
+                        ->color('success')
+                        ->action(fn (Collection $records) => Excel::download(
+                            new ActivitiesWorkbookExport(Activity::query()->whereKey($records->modelKeys())),
+                            'activities-export-'.now()->format('Y-m-d_His').'.xlsx',
+                        )),
                     DeleteBulkAction::make()
                         ->visible(fn () => auth()->user()?->hasRole('Super Admin')),
                 ]),
