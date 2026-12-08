@@ -34,10 +34,9 @@ class SalesDashboard extends BaseDashboard
     protected static ?int $navigationSort = -1;
 
     /**
-     * In the sidebar because this is where sales users land after signing in;
-     * the shortcuts widget still carries Analytics, which stays out of it.
+     * Reached from the shortcuts widget on the main dashboard, not the sidebar.
      */
-    protected static bool $shouldRegisterNavigation = true;
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 

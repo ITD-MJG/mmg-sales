@@ -195,3 +195,17 @@ it('renders both target widgets without error', function () {
     expect(fn () => targetStats())->not->toThrow(Exception::class);
     expect(app(SalesKpiWidget::class))->toBeInstanceOf(SalesKpiWidget::class);
 });
+
+it('shows both dataset tooltips when hovering a target comparison month', function (string $widget) {
+    $widget = app($widget);
+    $options = (new \ReflectionMethod($widget, 'getOptions'))->invoke($widget);
+
+    expect($options['interaction'] ?? null)->toBe(['mode' => 'index', 'intersect' => false]);
+})->with([
+    \App\Filament\Widgets\Reports\TargetVsOrdersWidget::class,
+    \App\Filament\Widgets\Reports\TargetVsOrderWidget::class,
+    \App\Filament\Widgets\Reports\TargetVsLeadsWidget::class,
+    \App\Filament\Widgets\Reports\TargetVsLeadWidget::class,
+    InvoiceVsTargetChart::class,
+    TargetVsAchievementChart::class,
+])->group('dashboard');

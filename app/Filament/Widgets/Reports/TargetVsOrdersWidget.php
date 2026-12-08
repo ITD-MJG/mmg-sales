@@ -59,6 +59,7 @@ class TargetVsOrdersWidget extends ChartWidget
         return [
             'responsive' => true,
             'maintainAspectRatio' => false,
+            'interaction' => ['mode' => 'index', 'intersect' => false],
             'plugins' => [
                 'legend' => ['display' => true, 'position' => 'top'],
             ],

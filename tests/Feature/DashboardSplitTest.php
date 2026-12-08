@@ -184,9 +184,9 @@ it('omits the shortcuts widget for a user with neither dashboard permission', fu
         ->assertDontSee(AnalyticsDashboard::getUrl(), escape: false);
 });
 
-it('lists Sales in the sidebar and keeps Analytics out of it', function () {
+it('keeps Sales out of the sidebar, like Analytics', function () {
     expect(Dashboard::shouldRegisterNavigation())->toBeTrue()
-        ->and(SalesDashboard::shouldRegisterNavigation())->toBeTrue()
+        ->and(SalesDashboard::shouldRegisterNavigation())->toBeFalse()
         ->and(AnalyticsDashboard::shouldRegisterNavigation())->toBeFalse();
 });
 
