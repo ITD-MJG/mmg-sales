@@ -3,10 +3,12 @@
 namespace App\Services\Reports;
 
 use App\Enums\Role;
-use App\Models\Department;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Traits\HasVisibilityScope;
+use App\Models\Department;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Principal;
 use App\Models\User;
 use App\Services\PrincipalScopeService;
 use Carbon\CarbonInterface;
@@ -114,6 +116,7 @@ final class SalesRevenueByInvoiceService
     {
         $principals = $this->principalWeights($order);
         $supervisor = $this->salesSupervisorFor($order);
+
         return [
             'territory' => [
                 $this->key($order->sales?->territory_id) => [
@@ -176,8 +179,12 @@ final class SalesRevenueByInvoiceService
      */
     private function principalWeights(Order $order): array
     {
+        $principals = $order->orderItems
+            ->mapWithKeys(fn (OrderItem $item): array => [
+                $this->key($this->itemPrincipal($item)?->id) => $this->itemPrincipal($item),
+            ]);
         $shares = $order->orderItems
-            ->groupBy(fn ($item): string => $this->key($item->principal_id))
+            ->groupBy(fn (OrderItem $item): string => $this->key($this->itemPrincipal($item)?->id))
             ->map(fn (Collection $items): float => (float) $items->sum('subtotal'));
 
         if ($shares->sum() <= 0) {
@@ -196,7 +203,7 @@ final class SalesRevenueByInvoiceService
                 $key => [
                     'label' => $key === 'unassigned'
                         ? 'Unassigned'
-                        : ($order->orderItems->firstWhere('principal_id', (int) $key)?->principal?->name ?? 'Unassigned'),
+                        : ($principals->get($key)?->name ?? 'Unassigned'),
                     'weight' => $subtotal / $total,
                 ],
             ])
@@ -214,7 +221,10 @@ final class SalesRevenueByInvoiceService
         foreach ($principals as $principalKey => $share) {
             $principal = $principalKey === 'unassigned'
                 ? null
-                : ($order->orderItems->firstWhere('principal_id', (int) $principalKey)?->principal ?? $order->principal);
+                : ($order->orderItems
+                    ->map(fn (OrderItem $item): ?Principal => $this->itemPrincipal($item))
+                    ->first(fn (?Principal $candidate): bool => $candidate?->id === (int) $principalKey)
+                    ?? $order->principal);
             $users = $principal?->marketingUsers ?? collect();
 
             if ($users->isEmpty()) {
@@ -231,6 +241,11 @@ final class SalesRevenueByInvoiceService
         }
 
         return $result;
+    }
+
+    private function itemPrincipal(OrderItem $item): ?Principal
+    {
+        return $item->principal ?? $item->item?->principal;
     }
 
     private function key(int|string|null $value): string
@@ -266,6 +281,7 @@ final class SalesRevenueByInvoiceService
                 'paymentStatuses',
                 'principal.marketingUsers',
                 'orderItems.principal.marketingUsers',
+                'orderItems.item.principal.marketingUsers',
             ])
             ->get();
     }

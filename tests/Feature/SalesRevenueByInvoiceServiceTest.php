@@ -1,18 +1,19 @@
 <?php
 
 use App\Enums\Role as RoleEnum;
-use Spatie\Permission\Models\Role as PermissionRole;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentStatus;
 use App\Models\Principal;
+use App\Models\Product;
 use App\Models\Territory;
 use App\Models\User;
 use App\Services\Reports\SalesRevenueByInvoiceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Spatie\Permission\Models\Role as PermissionRole;
 
 uses(RefreshDatabase::class);
 
@@ -388,4 +389,35 @@ test('area sales managers count as supervisors in the revenue breakdown', functi
     ))->breakdown('sales_supervisor', 'total');
 
     expect(collect($rows)->pluck('label', 'label')->all())->toBe(['Area Manager' => 'Area Manager']);
+});
+
+test('principal and marketing grouping fall back to the product principal', function () {
+    $rep = User::factory()->create();
+    $principal = Principal::factory()->create(['name' => 'Fallback Principal']);
+    $product = Product::factory()->create(['principal_id' => $principal->id]);
+    $marketer = User::factory()->create(['name' => 'Fallback Marketer']);
+    $principal->marketingUsers()->attach($marketer);
+    $order = paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
+    OrderItem::create([
+        'order_id' => $order->id,
+        'item_id' => $product->id,
+        'principal_id' => null,
+        'quantity' => 1,
+        'unit_price' => 1000,
+        'current_price' => 1000,
+        'price_type' => 'unit_price',
+        'discount_amount' => 0,
+        'subtotal' => 1000,
+    ]);
+
+    $service = new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-03-01'),
+        Carbon::parse('2026-03-31'),
+        $rep,
+    );
+
+    expect(collect($service->breakdown('principal', 'total'))->pluck('label')->all())
+        ->toBe(['Fallback Principal'])
+        ->and(collect($service->breakdown('marketing', 'total'))->pluck('label')->all())
+        ->toBe(['Fallback Marketer']);
 });
