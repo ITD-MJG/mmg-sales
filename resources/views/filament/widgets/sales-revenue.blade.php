@@ -3,7 +3,7 @@
 <x-filament-widgets::widget>
     <x-filament::section>
         <x-slot name="heading">
-            Sales Revenue (By Invoice)
+            Sales Revenue
         </x-slot>
 
         <x-slot name="description">

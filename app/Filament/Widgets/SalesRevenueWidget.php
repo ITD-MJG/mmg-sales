@@ -9,7 +9,7 @@ use App\Services\Reports\SalesRevenueByInvoiceService;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 
-class SalesRevenueByInvoiceWidget extends Widget
+class SalesRevenueWidget extends Widget
 {
     use FormatsKpiValues;
     use InteractsWithPageFilters;
@@ -20,7 +20,7 @@ class SalesRevenueByInvoiceWidget extends Widget
 
     protected static ?int $sort = 35;
 
-    protected string $view = 'filament.widgets.sales-revenue-by-invoice';
+    protected string $view = 'filament.widgets.sales-revenue';
 
     public string $dimension = 'territory';
 

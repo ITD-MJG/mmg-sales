@@ -22,7 +22,7 @@ use App\Filament\Widgets\Reports\TopSellingProductsWidget;
 use App\Filament\Widgets\Reports\TopTerritoriesWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
-use App\Filament\Widgets\SalesRevenueByInvoiceWidget;
+use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
 use App\Filament\Widgets\UpcomingLeadsWidget;
@@ -73,7 +73,7 @@ function widgetSets(): array
                 TargetVsAchievementChart::class,
                 EstimateRevenue::class,
                 InvoiceVsTargetChart::class,
-                SalesRevenueByInvoiceWidget::class,
+                SalesRevenueWidget::class,
                 UpcomingLeadsWidget::class,
                 LeadStatusChart::class,
                 StaleLeadsWidget::class,

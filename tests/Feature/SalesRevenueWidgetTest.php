@@ -2,7 +2,7 @@
 
 use App\Enums\Role as RoleEnum;
 use App\Filament\Pages\SalesDashboard;
-use App\Filament\Widgets\SalesRevenueByInvoiceWidget;
+use App\Filament\Widgets\SalesRevenueWidget;
 use App\Models\Department;
 use App\Models\Customer;
 use App\Models\Order;
@@ -81,7 +81,7 @@ test('each breakdown row links to the orders it counts', function () {
     ];
 
     foreach ($dimensions as $dimension => [$filter, $id]) {
-        $groups = Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+        $groups = Livewire::test(SalesRevenueWidget::class, marchFilters())
             ->set('dimension', $dimension)
             ->instance()
             ->getGroups();
@@ -110,7 +110,7 @@ test('following a breakdown link opens exactly the orders it counted', function 
     PaymentStatus::create(['order_id' => $counted->id, 'status' => 'full', 'amount' => 400, 'effective_date' => '2026-03-05']);
     PaymentStatus::create(['order_id' => $other->id, 'status' => 'full', 'amount' => 700, 'effective_date' => '2026-03-07']);
 
-    $group = collect(Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+    $group = collect(Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->set('dimension', 'sales_rep')
         ->instance()
         ->getGroups())->first(fn (array $row): bool => (string) $row['key'] === (string) $sales->id);
@@ -123,7 +123,7 @@ test('following a breakdown link opens exactly the orders it counted', function 
 });
 
 test('the unassigned bucket links to unassigned orders', function () {
-    $groups = collect(Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())->instance()->getGroups());
+    $groups = collect(Livewire::test(SalesRevenueWidget::class, marchFilters())->instance()->getGroups());
 
     $unassigned = $groups->first(fn (array $group): bool => $group['key'] === 'unassigned');
 
@@ -136,29 +136,29 @@ test('the unassigned bucket links to unassigned orders', function () {
 });
 
 test('the breakdown rows render as links to the orders list', function () {
-    Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+    Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->set('dimension', 'sales_rep')
         ->assertSee('orders?filters', false)
         ->assertSee('wire:navigate', false);
 });
 
 test('the widget renders its heading, summary and group value', function () {
-    Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
-        ->assertSee('Sales Revenue (By Invoice)')
+    Livewire::test(SalesRevenueWidget::class, marchFilters())
+        ->assertSee('Sales Revenue')
         ->assertSee('1.000')
         ->assertSee('1 territory')
         ->assertDontSee('No invoices in this period.');
 });
 
 test('the widget no longer renders an invoice table', function () {
-    Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+    Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->assertDontSee('Payment date')
         ->assertDontSee('Order date')
         ->assertDontSee('Showing 1 to');
 });
 
 test('changing the group by dimension regroups the values', function () {
-    Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+    Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->assertDontSee($this->admin->name)
         ->set('dimension', 'sales_rep')
         ->assertSee($this->admin->name)
@@ -180,7 +180,7 @@ test('changing the value metric switches between total and paid amounts', functi
         'effective_date' => '2026-03-12',
     ]);
 
-    $component = Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters());
+    $component = Livewire::test(SalesRevenueWidget::class, marchFilters());
 
     expect($component->instance()->getTotal())->toBe(6000.0);
 
@@ -207,7 +207,7 @@ test('groups are listed from the largest value down', function () {
         'effective_date' => '2026-03-13',
     ]);
 
-    $groups = Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+    $groups = Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->set('dimension', 'sales_rep')
         ->instance()
         ->getGroups();
@@ -237,7 +237,7 @@ test('only the top five groups are shown', function () {
         ]);
     }
 
-    $groups = Livewire::test(SalesRevenueByInvoiceWidget::class, marchFilters())
+    $groups = Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->set('dimension', 'sales_rep')
         ->instance()
         ->getGroups();
@@ -248,7 +248,7 @@ test('only the top five groups are shown', function () {
 });
 
 test('the widget renders an empty state when the period has no invoices', function () {
-    Livewire::test(SalesRevenueByInvoiceWidget::class, [
+    Livewire::test(SalesRevenueWidget::class, [
         'pageFilters' => ['start_date' => '2025-01-01', 'end_date' => '2025-01-31'],
     ])
         ->assertSee('No invoices in this period.')
@@ -257,7 +257,7 @@ test('the widget renders an empty state when the period has no invoices', functi
 
 test('the sales dashboard hosts the widget with a period filter form', function () {
     Livewire::test(SalesDashboard::class)
-        ->assertSee('Sales Revenue (By Invoice)')
+        ->assertSee('Sales Revenue')
         ->assertSee('Month')
         ->assertSee('Year');
 });

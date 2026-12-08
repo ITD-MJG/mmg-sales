@@ -10,7 +10,7 @@ use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
-use App\Filament\Widgets\SalesRevenueByInvoiceWidget;
+use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
 use App\Filament\Widgets\UpcomingLeadsWidget;
@@ -63,7 +63,7 @@ class SalesDashboard extends BaseDashboard
             TargetVsAchievementChart::class,
             EstimateRevenue::class,
             InvoiceVsTargetChart::class,
-            SalesRevenueByInvoiceWidget::class,
+            SalesRevenueWidget::class,
             UpcomingLeadsWidget::class,
             LeadStatusChart::class,
             StaleLeadsWidget::class,
