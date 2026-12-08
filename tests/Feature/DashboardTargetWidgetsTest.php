@@ -206,6 +206,7 @@ it('shows both dataset tooltips when hovering a target comparison month', functi
     \App\Filament\Widgets\Reports\TargetVsOrderWidget::class,
     \App\Filament\Widgets\Reports\TargetVsLeadsWidget::class,
     \App\Filament\Widgets\Reports\TargetVsLeadWidget::class,
+    \App\Filament\Widgets\EstimateRevenue::class,
     InvoiceVsTargetChart::class,
     TargetVsAchievementChart::class,
 ])->group('dashboard');
