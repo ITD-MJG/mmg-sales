@@ -63,7 +63,6 @@ function widgetSets(): array
                 DashboardShortcutsWidget::class,
                 SalesKpiWidget::class,
                 TargetVsAchievementChart::class,
-                EstimateRevenue::class,
                 InvoiceVsTargetChart::class,
                 SalesRevenueWidget::class,
                 UpcomingLeadsWidget::class,
@@ -77,6 +76,7 @@ function widgetSets(): array
             'page' => LeadsDashboard::class,
             'widgets' => [
                 DashboardShortcutsWidget::class,
+                EstimateRevenue::class,
                 LeadStatusChart::class,
                 UpcomingLeadsWidget::class,
                 StaleLeadsWidget::class,
