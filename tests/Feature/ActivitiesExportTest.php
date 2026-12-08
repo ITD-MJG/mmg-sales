@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Exports\ActivitiesExport;
-use App\Exports\ActivitiesWorkbookExport;
+use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Filament\Resources\Activities\Pages\ListActivities;
 use App\Models\Activity;
 use App\Models\Customer;
@@ -11,7 +11,8 @@ use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
@@ -24,21 +25,6 @@ beforeEach(function () {
     $this->user = User::factory()->create();
     $this->user->assignRole('Super Admin');
     actingAs($this->user);
-});
-
-it('can export activities to excel', function () {
-    Excel::fake();
-
-    Activity::factory()->count(5)->create();
-
-    $this->travelTo('2026-12-04 16:55:30');
-
-    livewire(ListActivities::class)
-        ->callTableAction('exportExcel');
-
-    Excel::assertDownloaded('activities-export-2026-12-04_165530.xlsx', function (ActivitiesWorkbookExport $export) {
-        return true;
-    });
 });
 
 it('shows the activity owner as the sales rep, not the lead creator', function () {
@@ -64,26 +50,6 @@ it('shows the activity owner as the sales rep, not the lead creator', function (
         ->not->toContain('Activity Creator');
 });
 
-it('can export filtered activities to excel', function () {
-    Excel::fake();
-
-    $customer1 = Customer::factory()->create();
-    $customer2 = Customer::factory()->create();
-
-    Activity::factory()->count(3)->create(['customer_id' => $customer1->id]);
-    Activity::factory()->count(2)->create(['customer_id' => $customer2->id]);
-
-    $this->travelTo('2026-12-04 16:55:30');
-
-    livewire(ListActivities::class)
-        ->filterTable('customer', $customer1->id)
-        ->callTableAction('exportExcel');
-
-    Excel::assertDownloaded('activities-export-2026-12-04_165530.xlsx', function (ActivitiesWorkbookExport $export) {
-        return true;
-    });
-});
-
 it('includes the lead code in the export', function () {
     $activity = Activity::factory()->create();
     $export = new ActivitiesExport;
@@ -97,54 +63,116 @@ it('includes the lead code in the export', function () {
         ->and(array_search('Lead', $headings, true))->toBeFalse();
 });
 
-it('bulk exports only selected activities in workbook structure', function () {
-    Excel::fake();
-    $this->travelTo('2026-12-04 16:55:30');
+it('queues only the filtered activities', function () {
+    Queue::fake();
 
     $customer = Customer::factory()->create();
-    $lead = Lead::factory()->create(['customer_id' => $customer->id]);
-
-    $first = Activity::factory()->create([
-        'user_id' => $this->user->id,
-        'lead_id' => $lead->id,
-        'customer_id' => $customer->id,
-        'activity_code' => 'ACT-0000002',
-        'performed_at' => now(),
-    ]);
-
-    $second = Activity::factory()->create([
-        'user_id' => $this->user->id,
-        'lead_id' => $lead->id,
-        'customer_id' => $customer->id,
-        'activity_code' => 'ACT-0000001',
-        'performed_at' => now(),
-    ]);
-
-    Activity::factory()->create([
-        'user_id' => $this->user->id,
-        'lead_id' => $lead->id,
-        'customer_id' => $customer->id,
-        'activity_code' => 'ACT-0000003',
-        'performed_at' => now(),
-    ]);
+    $customer2 = Customer::factory()->create();
+    Activity::factory()->count(2)->create(['customer_id' => $customer->id]);
+    Activity::factory()->count(2)->create(['customer_id' => $customer2->id]);
 
     livewire(ListActivities::class)
-        ->assertTableBulkActionVisible('bulkExportExcel')
-        ->assertTableBulkActionHasLabel('bulkExportExcel', 'Bulk Export to Excel')
-        ->assertTableBulkActionHasIcon('bulkExportExcel', 'heroicon-o-arrow-down-tray')
-        ->assertTableBulkActionHasColor('bulkExportExcel', 'success')
-        ->callTableBulkAction('bulkExportExcel', [$first->getKey(), $second->getKey()]);
+        ->filterTable('customer', $customer->id)
+        ->callTableAction('exportExcel');
 
-    Excel::assertDownloaded('activities-export-2026-12-04_165530.xlsx', function (ActivitiesWorkbookExport $export) use ($first, $second): bool {
-        $sheets = collect($export->sheets());
-
-        expect($sheets)->toHaveCount(3)
-            ->and($sheets->map(fn ($sheet, int $index): string => $index === 0 ? 'Activities' : $sheet->title())->all())->toBe([
-                'Activities',
-                $first->activity_code,
-                $second->activity_code,
-            ]);
-
-        return true;
+    Queue::assertPushed(ExportActivitiesWorkbookJob::class, function (ExportActivitiesWorkbookJob $job) use ($customer) {
+        return count($job->activityIds) === 2
+            && Activity::whereKey($job->activityIds)->where('customer_id', $customer->id)->count() === 2;
     });
+});
+
+
+it('queues the export instead of generating the workbook in the request', function () {
+    Queue::fake();
+
+    $admin = User::factory()->create(['is_active' => true])->assignRole('Super Admin');
+    actingAs($admin);
+    Activity::factory()->count(5)->create();
+
+    livewire(ListActivities::class)
+        ->callTableAction('exportExcel')
+        ->assertNotified('Export queued');
+
+    Queue::assertPushed(ExportActivitiesWorkbookJob::class, function (ExportActivitiesWorkbookJob $job) use ($admin) {
+        return count($job->activityIds) === 5
+            && $job->userId === $admin->id
+            && str_ends_with($job->fileName, '.xlsx');
+    });
+});
+
+it('queues only the selected records from the bulk export action', function () {
+    Queue::fake();
+
+    $admin = User::factory()->create(['is_active' => true])->assignRole('Super Admin');
+    actingAs($admin);
+    $selected = Activity::factory()->count(2)->create()->modelKeys();
+    Activity::factory()->create();
+
+    livewire(ListActivities::class)
+        ->callTableBulkAction('bulkExportExcel', $selected)
+        ->assertNotified('Export queued');
+
+    Queue::assertPushed(ExportActivitiesWorkbookJob::class, function (ExportActivitiesWorkbookJob $job) use ($selected) {
+        sort($selected);
+        $ids = $job->activityIds;
+        sort($ids);
+
+        return $ids === $selected;
+    });
+});
+
+it('does not queue an export when no activities match', function () {
+    Queue::fake();
+
+    $admin = User::factory()->create(['is_active' => true])->assignRole('Super Admin');
+    actingAs($admin);
+
+    livewire(ListActivities::class)
+        ->callTableAction('exportExcel')
+        ->assertNotified('No activities to export');
+
+    Queue::assertNothingPushed();
+});
+
+it('stores the workbook and notifies the requester with a download link', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->create(['is_active' => true]);
+    $activities = Activity::factory()->count(2)->create();
+
+    (new ExportActivitiesWorkbookJob($activities->modelKeys(), $user->id, 'activities-export-test.xlsx'))->handle();
+
+    Storage::disk('local')->assertExists('exports/activities/activities-export-test.xlsx');
+
+    $notification = $user->notifications()->first();
+    expect($notification->data['title'])->toBe('Activities export ready')
+        ->and($notification->data['actions'][0]['url'])->toContain('activities-export-test.xlsx');
+
+    $this->get($notification->data['actions'][0]['url'])->assertOk();
+});
+
+it('notifies the requester when the export fails', function () {
+    $user = User::factory()->create(['is_active' => true]);
+
+    (new ExportActivitiesWorkbookJob([999], $user->id, 'broken.xlsx'))
+        ->failed(new \RuntimeException('disk unavailable'));
+
+    $notification = $user->notifications()->first();
+    expect($notification->data['title'])->toBe('Activities export failed')
+        ->and($notification->data['body'])->toContain('disk unavailable');
+});
+
+it('prunes export files older than seven days', function () {
+    Storage::fake('local');
+
+    $disk = Storage::disk('local');
+    $path = 'exports/activities/old.xlsx';
+    $disk->put($path, 'old');
+    touch($disk->path($path), now()->subDays(8)->getTimestamp());
+
+    $user = User::factory()->create(['is_active' => true]);
+    (new ExportActivitiesWorkbookJob(Activity::factory()->count(1)->create()->modelKeys(), $user->id, 'new.xlsx'))->handle();
+
+    $disk->assertMissing($path);
+    $disk->assertExists('exports/activities/new.xlsx');
 });

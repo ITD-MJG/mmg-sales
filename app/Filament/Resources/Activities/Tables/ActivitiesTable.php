@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Activities\Tables;
 
 use App\Enums\Role;
-use App\Exports\ActivitiesWorkbookExport;
 use App\Filament\Traits\HasVisibilityScope;
+use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Models\Activity;
 use App\Models\ActivityComment;
 use App\Models\User;
@@ -16,14 +16,16 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Str;
 
 class ActivitiesTable
 {
@@ -209,12 +211,7 @@ class ActivitiesTable
                     ->label('Export to Excel')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('success')
-                    ->action(function ($query) {
-                        return Excel::download(
-                            new ActivitiesWorkbookExport($query),
-                            'activities-export-'.now()->format('Y-m-d_His').'.xlsx'
-                        );
-                    }),
+                    ->action(fn ($livewire) => self::queueExport($livewire->getFilteredTableQuery()->pluck('id')->all())),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -245,13 +242,29 @@ class ActivitiesTable
                         ->label('Bulk Export to Excel')
                         ->icon('heroicon-o-arrow-down-tray')
                         ->color('success')
-                        ->action(fn (Collection $records) => Excel::download(
-                            new ActivitiesWorkbookExport(Activity::query()->whereKey($records->modelKeys())),
-                            'activities-export-'.now()->format('Y-m-d_His').'.xlsx',
-                        )),
+                        ->action(fn (Collection $records) => self::queueExport($records->modelKeys())),
                     DeleteBulkAction::make()
                         ->visible(fn () => auth()->user()?->hasRole('Super Admin')),
                 ]),
             ]);
+    }
+
+    protected static function queueExport(array $ids): void
+    {
+        if ($ids === []) {
+            Notification::make()->title('No activities to export')->warning()->send();
+
+            return;
+        }
+
+        $fileName = 'activities-export-'.now()->format('Y-m-d_His').'-'.Str::random(6).'.xlsx';
+
+        ExportActivitiesWorkbookJob::dispatch($ids, Auth::id(), $fileName);
+
+        Notification::make()
+            ->title('Export queued')
+            ->body('We will notify you with a download link when the workbook is ready.')
+            ->success()
+            ->send();
     }
 }
