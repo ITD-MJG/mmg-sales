@@ -368,3 +368,24 @@ test('visibility limits reps to their own invoices and managers to their team', 
     expect(collect($repRows)->pluck('value', 'label')->all())->toBe(['Rep' => 100.0])
         ->and(collect($managerRows)->pluck('value', 'label')->all())->toBe(['Manager' => 200.0, 'Rep' => 100.0]);
 });
+
+test('area sales managers count as supervisors in the revenue breakdown', function () {
+    PermissionRole::findOrCreate(RoleEnum::AreaSalesManager->value, 'web');
+    $department = Department::query()->firstOrCreate(
+        ['name' => Department::SALES],
+        ['code' => 'SLS', 'description' => 'Sales'],
+    );
+    $rep = User::factory()->create(['department_id' => $department->id, 'name' => 'Rep']);
+    $manager = User::factory()->create(['department_id' => $department->id, 'name' => 'Area Manager']);
+    $rep->update(['manager_id' => $manager->id]);
+    $manager->assignRole(RoleEnum::AreaSalesManager->value);
+    paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
+
+    $rows = (new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-03-01'),
+        Carbon::parse('2026-03-31'),
+        $rep,
+    ))->breakdown('sales_supervisor', 'total');
+
+    expect(collect($rows)->pluck('label', 'label')->all())->toBe(['Area Manager' => 'Area Manager']);
+});

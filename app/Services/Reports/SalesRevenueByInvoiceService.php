@@ -166,6 +166,8 @@ final class SalesRevenueByInvoiceService
         return $user->hasAnyRole([
             Role::SalesSupervisorClinicalDiagnostic->value,
             Role::SalesSupervisorLifeScience->value,
+            Role::AreaSalesManager->value,
+            Role::RegionalSalesManager->value,
         ]);
     }
 
