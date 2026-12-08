@@ -121,16 +121,41 @@ it('cannot create activity with date older than 3 days', function () {
 
     $dateOlderThan3Days = now()->subDays(4)->format('Y-m-d H:i:s');
 
-    expect(function () use ($user, $lead, $customer, $dateOlderThan3Days) {
-        livewire(CreateActivity::class)
-            ->set('data.lead_id', $lead->id)
-            ->set('data.customer_id', $customer->id)
-            ->set('data.type', 'Call')
-            ->set('data.subject', 'Old Activity')
-            ->set('data.performed_at', $dateOlderThan3Days)
-            ->set('data.user_id', $user->id)
-            ->call('create');
-    })->toThrow(\InvalidArgumentException::class, 'Activity date cannot be more than 3 days in the past.');
+    livewire(CreateActivity::class)
+        ->set('data.lead_id', $lead->id)
+        ->set('data.customer_id', $customer->id)
+        ->set('data.type', 'Call')
+        ->set('data.subject', 'Old Activity')
+        ->set('data.performed_at', $dateOlderThan3Days)
+        ->set('data.user_id', $user->id)
+        ->call('create')
+        ->assertHasFormErrors(['performed_at']);
+});
+
+it('allows editing an old activity without changing its date', function () {
+    $user = User::factory()->create();
+    $user->assignRole('Super Admin');
+    actingAs($user);
+
+    $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
+    $lead = Lead::factory()->create(['customer_id' => $customer->id]);
+    $activity = Activity::factory()->create([
+        'customer_id' => $customer->id,
+        'lead_id' => $lead->id,
+        'user_id' => $user->id,
+        'type' => 'Call',
+        'performed_at' => now()->subDays(10),
+    ]);
+
+    livewire(EditActivity::class, ['record' => $activity->id])
+        ->set('data.subject', 'Updated Old Activity')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    assertDatabaseHas('activities', [
+        'id' => $activity->id,
+        'subject' => 'Updated Old Activity',
+    ]);
 });
 
 it('can create activity for today', function () {

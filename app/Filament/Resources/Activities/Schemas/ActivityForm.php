@@ -161,7 +161,15 @@ class ActivityForm
                                 DateTimePicker::make('performed_at')
                                     ->label('Date & Time')
                                     ->required()
-                                    ->default(now()),
+                                    ->default(now())
+                                    ->minDate(fn (?Activity $record) => $record === null ? now()->subDays(3) : null)
+                                    ->rule(
+                                        fn (): string => 'after_or_equal:'.now()->subDays(3)->startOfDay()->toDateTimeString(),
+                                        fn (?Activity $record): bool => $record === null,
+                                    )
+                                    ->validationMessages([
+                                        'after_or_equal' => 'Activity date cannot be more than 3 days in the past.',
+                                    ]),
 
                                 Select::make('attendees')
                                     ->label('Assigned To')
@@ -301,7 +309,7 @@ class ActivityForm
                                         Textarea::make('expectations')->rows(2),
                                         Textarea::make('targets')->rows(2),
                                         Textarea::make('stakeholder_feedback')
-                                        ->label('Feedback')->rows(2),
+                                            ->label('Feedback')->rows(2),
                                     ]),
                             ]),
                     ]),
