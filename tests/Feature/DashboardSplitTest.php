@@ -68,7 +68,6 @@ function widgetSets(): array
                 UpcomingLeadsWidget::class,
                 LeadStatusChart::class,
                 StaleLeadsWidget::class,
-                RecentActivitiesWidget::class,
                 SalesRepRevenueLeaderboardWidget::class,
             ],
         ],
@@ -77,6 +76,7 @@ function widgetSets(): array
             'widgets' => [
                 DashboardShortcutsWidget::class,
                 EstimateRevenue::class,
+                RecentActivitiesWidget::class,
                 LeadStatusChart::class,
                 UpcomingLeadsWidget::class,
                 StaleLeadsWidget::class,

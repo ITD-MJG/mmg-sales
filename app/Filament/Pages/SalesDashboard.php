@@ -6,7 +6,6 @@ use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\InvoiceVsTargetChart;
 use App\Filament\Widgets\LeadStatusChart;
-use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
@@ -65,7 +64,6 @@ class SalesDashboard extends BaseDashboard
             UpcomingLeadsWidget::class,
             LeadStatusChart::class,
             StaleLeadsWidget::class,
-            RecentActivitiesWidget::class,
             SalesRepRevenueLeaderboardWidget::class,
         ];
     }
