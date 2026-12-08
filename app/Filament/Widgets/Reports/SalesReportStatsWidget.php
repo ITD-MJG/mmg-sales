@@ -36,8 +36,6 @@ class SalesReportStatsWidget extends StatsOverviewWidget
             Stat::make('Total Orders', number_format($data->totalOrders))
                 ->description('Orders in selected period'),
 
-            Stat::make('Average Order Value', $formatter->formatCurrency($data->averageOrderValue, 'IDR'))
-                ->description('Average per order'),
         ];
     }
 }

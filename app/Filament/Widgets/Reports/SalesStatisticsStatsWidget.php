@@ -38,10 +38,6 @@ class SalesStatisticsStatsWidget extends StatsOverviewWidget
             Stat::make('Activities', number_format($data->totalActivities))
                 ->description('Logged in period'),
 
-            Stat::make('Average Order Value', $formatter->formatCurrency($data->averageOrderValue, 'IDR'))
-                ->description($data->managerName
-                    ? "Team of {$data->teamSize} under {$data->managerName}"
-                    : 'Per order'),
         ];
     }
 }
