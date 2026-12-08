@@ -61,6 +61,26 @@ function kpiStats(string $widgetClass): array
     return collect($stats)->keyBy(fn (Stat $stat): string => (string) $stat->getLabel())->all();
 }
 
+/**
+ * @return array<string, Stat>
+ */
+function periodKpiStats(array $pageFilters): array
+{
+    $widget = Livewire::test(SalesKpiWidget::class, ['pageFilters' => $pageFilters])->instance();
+    $stats = (function (): array {
+        return $this->getStats();
+    })->call($widget);
+
+    return collect($stats)->keyBy(fn (Stat $stat): string => (string) $stat->getLabel())->all();
+}
+
+function kpiMoney(float $value): string
+{
+    return (function (float $value): string {
+        return $this->money($value);
+    })->call(app(SalesKpiWidget::class), $value);
+}
+
 it('shows the rep their own revenue against their own monthly target', function () {
     Order::factory()->create([
         'sales_id' => $this->rep->id,
@@ -74,6 +94,41 @@ it('shows the rep their own revenue against their own monthly target', function 
     expect($stats)->toHaveKeys(['Order Value This Month', 'Order Value This Year', 'Orders This Month', 'Win Rate This Month'])
         ->and($stats['Order Value This Month']->getDescription())->toContain('50.0%')
         ->and($stats['Orders This Month']->getValue())->toBe('1');
+});
+
+it('applies the sales dashboard month and year filters to every KPI card', function () {
+    Order::factory()->create([
+        'sales_id' => $this->rep->id,
+        'order_date' => '2025-03-10',
+        'total_amount' => 1200,
+    ]);
+    Order::factory()->create([
+        'sales_id' => $this->rep->id,
+        'order_date' => '2025-04-10',
+        'total_amount' => 9000,
+    ]);
+    Target::create([
+        'user_id' => $this->rep->id,
+        'year' => 2025,
+        'month' => 3,
+        'monthly_target' => 2400,
+    ]);
+    Lead::factory()->create(['created_by' => $this->rep->id, 'status' => 'closed_won', 'updated_at' => '2025-03-20']);
+    Lead::factory()->create(['created_by' => $this->rep->id, 'status' => 'closed_lost', 'updated_at' => '2025-03-21']);
+
+    actingAs($this->rep);
+    $stats = periodKpiStats(['year' => 2025, 'month' => 3]);
+
+    expect($stats)->toHaveKeys([
+        'Order Value — March 2025',
+        'Order Value — 2025',
+        'Orders — March 2025',
+        'Win Rate — March 2025',
+    ])
+        ->and($stats['Order Value — March 2025']->getValue())->toBe(kpiMoney(1200))
+        ->and($stats['Order Value — 2025']->getValue())->toBe(kpiMoney(10200))
+        ->and($stats['Orders — March 2025']->getValue())->toBe('1')
+        ->and($stats['Win Rate — March 2025']->getValue())->toBe('50.0%');
 });
 
 it('leaves another rep out of the personal KPI row', function () {

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Widgets;
 
+use App\DTOs\ReportFilterData;
 use App\Filament\Widgets\Concerns\FormatsKpiValues;
 use App\Models\Target;
 use App\Services\DashboardMetricsService;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
 class SalesKpiWidget extends StatsOverviewWidget
 {
     use FormatsKpiValues;
+    use InteractsWithPageFilters;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -34,53 +37,100 @@ class SalesKpiWidget extends StatsOverviewWidget
         $metrics = app(DashboardMetricsService::class);
         $wholeCompany = ! $user->isSalesOrMarketingDepartment();
         $ownRecords = $wholeCompany ? null : [$user->id];
-        $monthStart = now()->startOfMonth();
-        $monthEnd = now()->endOfMonth();
+        $period = $this->period();
 
         $targetScope = fn () => Target::query()
             ->when(! $wholeCompany, fn ($query) => $query->where('user_id', $user->id));
 
         $monthlyTarget = (float) $targetScope()
-            ->where('year', now()->year)
-            ->where('month', now()->month)
+            ->where('year', $period['year'])
+            ->when($period['month'] !== null, fn ($query) => $query->where('month', $period['month']))
             ->sum('monthly_target');
 
         $annualTarget = (float) $targetScope()
-            ->where('year', now()->year)
+            ->where('year', $period['year'])
             ->sum('monthly_target');
 
-        $monthlyRevenue = $metrics->revenue($monthStart, $monthEnd, $ownRecords);
-        $annualRevenue = $metrics->revenue(now()->startOfYear(), now()->endOfYear(), $ownRecords);
+        $monthlyRevenue = $metrics->revenue($period['start'], $period['end'], $ownRecords);
+        $annualRevenue = $metrics->revenue($period['yearStart'], $period['yearEnd'], $ownRecords);
 
-        $monthlyOrders = $metrics->orderCount($monthStart, $monthEnd, $ownRecords);
-        $lastMonthOrders = $metrics->orderCount(
-            $monthStart->copy()->subMonthNoOverflow(),
-            $monthStart->copy()->subMonthNoOverflow()->endOfMonth(),
-            $ownRecords,
-        );
+        $monthlyOrders = $metrics->orderCount($period['start'], $period['end'], $ownRecords);
+        $lastPeriodOrders = $metrics->orderCount($period['previousStart'], $period['previousEnd'], $ownRecords);
 
-        $winRate = $metrics->winRate($monthStart, $monthEnd, $ownRecords);
+        $winRate = $metrics->winRate($period['start'], $period['end'], $ownRecords);
 
         return [
-            Stat::make('Order Value This Month', $this->money($monthlyRevenue))
+            Stat::make($this->withPeriod('Order Value This Month', 'Order Value', $period['monthLabel']), $this->money($monthlyRevenue))
                 ->description($this->targetDescription($monthlyRevenue, $monthlyTarget, 'monthly'))
                 ->descriptionIcon('heroicon-m-flag')
                 ->color($this->achievementColor($monthlyRevenue, $monthlyTarget)),
 
-            Stat::make('Order Value This Year', $this->money($annualRevenue))
+            Stat::make($this->withPeriod('Order Value This Year', 'Order Value', $period['yearLabel']), $this->money($annualRevenue))
                 ->description($this->targetDescription($annualRevenue, $annualTarget, 'annual'))
                 ->descriptionIcon('heroicon-m-chart-bar')
                 ->color($this->achievementColor($annualRevenue, $annualTarget)),
 
-            Stat::make('Orders This Month', number_format($monthlyOrders))
-                ->description($this->orderTrend($monthlyOrders, $lastMonthOrders))
+            Stat::make($this->withPeriod('Orders This Month', 'Orders', $period['monthLabel']), number_format($monthlyOrders))
+                ->description($this->orderTrend($monthlyOrders, $lastPeriodOrders))
                 ->descriptionIcon('heroicon-m-shopping-cart')
-                ->color($monthlyOrders > $lastMonthOrders ? 'success' : 'gray'),
+                ->color($monthlyOrders > $lastPeriodOrders ? 'success' : 'gray'),
 
-            Stat::make('Win Rate This Month', $winRate['rate'] === null ? '—' : number_format($winRate['rate'], 1).'%')
+            Stat::make($this->withPeriod('Win Rate This Month', 'Win Rate', $period['monthLabel']), $winRate['rate'] === null ? '—' : number_format($winRate['rate'], 1).'%')
                 ->description($winRate['won'].' won / '.$winRate['lost'].' lost')
                 ->descriptionIcon('heroicon-m-trophy')
                 ->color($this->winRateColor($winRate['rate'])),
         ];
+    }
+
+    private function period(): array
+    {
+        $filters = $this->pageFilters ?? [];
+        $hasMonth = filled($filters['month'] ?? null);
+        $hasYear = filled($filters['year'] ?? null);
+
+        if (! $hasMonth && ! $hasYear) {
+            $now = now();
+
+            return [
+                'start' => $now->copy()->startOfMonth(),
+                'end' => $now->copy()->endOfMonth(),
+                'previousStart' => $now->copy()->subMonthNoOverflow()->startOfMonth(),
+                'previousEnd' => $now->copy()->subMonthNoOverflow()->endOfMonth(),
+                'yearStart' => $now->copy()->startOfYear(),
+                'yearEnd' => $now->copy()->endOfYear(),
+                'year' => $now->year,
+                'month' => $now->month,
+                'monthLabel' => null,
+                'yearLabel' => null,
+            ];
+        }
+
+        $filter = ReportFilterData::fromArray($filters);
+        $start = $filter->startDate->copy()->startOfMonth();
+        $end = $filter->endDate->copy()->endOfMonth();
+        $year = $hasYear ? (int) $filters['year'] : now()->year;
+        $wholeYear = $hasYear && ! $hasMonth;
+
+        return [
+            'start' => $start,
+            'end' => $end,
+            'previousStart' => $wholeYear
+                ? $start->copy()->subYear()->startOfYear()
+                : $start->copy()->subMonthNoOverflow()->startOfMonth(),
+            'previousEnd' => $wholeYear
+                ? $start->copy()->subYear()->endOfYear()
+                : $start->copy()->subMonthNoOverflow()->endOfMonth(),
+            'yearStart' => now()->setYear($year)->startOfYear(),
+            'yearEnd' => now()->setYear($year)->endOfYear(),
+            'year' => $year,
+            'month' => $hasMonth ? (int) $filters['month'] : null,
+            'monthLabel' => $hasMonth ? $start->format('F Y') : (string) $year,
+            'yearLabel' => $hasYear ? (string) $year : null,
+        ];
+    }
+
+    private function withPeriod(string $default, string $label, ?string $period): string
+    {
+        return $period === null ? $default : "{$label} — {$period}";
     }
 }
