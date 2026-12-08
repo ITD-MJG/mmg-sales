@@ -3,10 +3,9 @@
 namespace Tests\Feature;
 
 use App\DTOs\ReportFilterData;
-use App\Filament\Pages\AnalyticsDashboard;
+use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
-use App\Filament\Widgets\MonthlyOrderChart;
-use App\Filament\Widgets\Reports\RevenueByPrincipalWidget;
+use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\Reports\SalesReportStatsWidget;
 use App\Filament\Widgets\RevenueByPrincipalChart;
 use App\Filament\Widgets\TopVisitedCustomersChart;
@@ -56,7 +55,7 @@ it('opens the dashboards on an empty period, which the widgets read as this year
     Order::factory()->create(['order_date' => '2024-03-05', 'total_amount' => 1000]);
     Order::factory()->create(['order_date' => now()->startOfYear()->toDateString(), 'total_amount' => 1000]);
 
-    foreach ([SalesDashboard::class, AnalyticsDashboard::class] as $page) {
+    foreach ([SalesDashboard::class, LeadsDashboard::class] as $page) {
         $component = Livewire::test($page);
 
         expect($component->get('filters'))->toBe(['month' => null, 'year' => null]);
@@ -70,7 +69,7 @@ it('opens the dashboards on an empty period, which the widgets read as this year
 });
 
 it('filters both dashboards by month and year rather than a date range', function () {
-    foreach ([SalesDashboard::class, AnalyticsDashboard::class] as $page) {
+    foreach ([SalesDashboard::class, LeadsDashboard::class] as $page) {
         $fields = Livewire::test($page)->instance()->getFiltersForm()->getFlatFields(withHidden: true);
 
         expect(array_keys($fields))->toBe(['month', 'year'])
@@ -86,12 +85,12 @@ it('turns the selected month and year into the widget date range', function () {
         ->and($filters->endDate->toDateString())->toBe('2026-06-30')
         ->and($filters->getPrimaryDateRangeLabel())->toBe('June 2026');
 
-    $page = Livewire::test(AnalyticsDashboard::class)->set('filters.month', 6)->set('filters.year', 2026);
+    $page = Livewire::test(LeadsDashboard::class)->set('filters.month', 6)->set('filters.year', 2026);
 
     expect($page->get('filters'))->toMatchArray(['month' => 6, 'year' => 2026]);
 });
 
-it('gives the reports widgets the page period, so one filter moves every panel', function () {
+it('gives the leads widgets the page period, so one filter moves every panel', function () {
     Order::factory()->create(['order_date' => '2026-06-10', 'total_amount' => 1000]);
     Order::factory()->create(['order_date' => '2025-06-10', 'total_amount' => 500]);
 
@@ -109,7 +108,7 @@ it('gives the reports widgets the page period, so one filter moves every panel',
         ->and($lastYear['Total Orders']->getValue())->toBe('1');
 });
 
-it('reads the analytics period from the dashboard filters rather than the calendar year', function () {
+it('reads the leads period from the dashboard filters rather than the calendar year', function () {
     Order::factory()->create(['order_date' => '2026-03-10', 'total_amount' => 1000]);
 
     $stats = reportStats([
@@ -123,12 +122,12 @@ it('reads the analytics period from the dashboard filters rather than the calend
 it('keeps the dashboards free of per-dashboard charts that duplicate the reports', function () {
     $widgets = array_map(
         fn (string|WidgetConfiguration $widget): string => $widget instanceof WidgetConfiguration ? $widget->widget : $widget,
-        (new AnalyticsDashboard)->getWidgets(),
+        (new LeadsDashboard)->getWidgets(),
     );
 
     expect($widgets)
-        ->not->toContain(MonthlyOrderChart::class)
+        ->not->toContain(SalesReportStatsWidget::class)
         ->not->toContain(RevenueByPrincipalChart::class)
         ->not->toContain(TopVisitedCustomersChart::class)
-        ->toContain(RevenueByPrincipalWidget::class);
+        ->toContain(LeadStatusChart::class);
 });

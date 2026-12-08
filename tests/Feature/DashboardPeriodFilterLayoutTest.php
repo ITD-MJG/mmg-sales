@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\AnalyticsDashboard;
+use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -42,5 +42,5 @@ it('renders the period filter as one row without a section card', function (stri
     expect($components[0]->getChildComponents()[0]->getHelperTextId())->toBeNull();
 })->with([
     'sales' => [SalesDashboard::class],
-    'analytics' => [AnalyticsDashboard::class],
+    'leads' => [LeadsDashboard::class],
 ]);

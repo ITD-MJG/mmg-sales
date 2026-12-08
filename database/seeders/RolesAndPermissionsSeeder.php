@@ -78,10 +78,9 @@ class RolesAndPermissionsSeeder extends Seeder
         }
 
         // ── Dashboard permissions ────────────────────────────────────────
-        // Gates /sales. Analytics is gated by view_sales_reports instead: it
-        // is a reporting screen, while the sales dashboard is the working view
-        // of the whole sales and marketing ladder.
+        // Gates /sales and /leads. The old Analytics page used view_sales_reports.
         Permission::findOrCreate('view_sales_dashboard');
+        Permission::findOrCreate('view_leads_dashboard');
 
         // ── Reference data view permissions (shared by many roles) ───────
         $viewReference = [
@@ -143,6 +142,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_any_target', 'view_target', 'create_target', 'update_target', 'delete_target',
             // Dashboard
             'view_sales_dashboard',
+            'view_leads_dashboard',
         ], $viewReference);
 
         $smRoles = [
@@ -173,6 +173,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_any_lead', 'view_lead', 'create_lead', 'update_lead',
             'view_any_activity', 'view_activity', 'create_activity', 'update_activity',
             'view_sales_dashboard',
+            'view_leads_dashboard',
         ]);
 
         Role::findOrCreate('Management Director')->syncPermissions($directorPermissions);

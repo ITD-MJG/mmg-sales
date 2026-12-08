@@ -2,8 +2,8 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Pages\AnalyticsDashboard;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
 use Filament\Widgets\Widget;
 
@@ -18,7 +18,7 @@ class DashboardShortcutsWidget extends Widget
     /**
      * Filament renders widgets lazily by default, which would fetch this group
      * in a second request and show a loading placeholder on every dashboard
-     * change. It is the only way to reach Analytics, so render it
+     * change. It is the only way to reach the Leads dashboard, so render it
      * inline instead.
      */
     protected static bool $isLazy = false;
@@ -36,7 +36,7 @@ class DashboardShortcutsWidget extends Widget
     public static function canView(): bool
     {
         return auth()->check()
-            && (SalesDashboard::canAccess() || AnalyticsDashboard::canAccess());
+            && (SalesDashboard::canAccess() || LeadsDashboard::canAccess());
     }
 
     protected function getViewData(): array
@@ -47,9 +47,9 @@ class DashboardShortcutsWidget extends Widget
     }
 
     /**
-     * Homepage comes first so the group reads home -> sales -> analytics.
+     * Homepage comes first so the group reads home -> sales -> leads.
      *
-     * Only offer pages the user is allowed to open. AnalyticsDashboard is gated
+     * Only offer pages the user is allowed to open. LeadsDashboard is gated
      * on the view_sales_reports permission, so listing it unconditionally would
      * hand most users a forbidden link.
      *
@@ -79,13 +79,13 @@ class DashboardShortcutsWidget extends Widget
             ];
         }
 
-        if (AnalyticsDashboard::canAccess()) {
+        if (LeadsDashboard::canAccess()) {
             $destinations[] = [
-                'label' => 'Analytics',
-                'description' => 'Revenue, principal and territory breakdowns',
-                'url' => AnalyticsDashboard::getUrl(),
-                'icon' => 'heroicon-m-presentation-chart-line',
-                'active' => $this->currentDashboard === AnalyticsDashboard::class,
+                'label' => 'Leads',
+                'description' => 'Pipeline health and lead follow-through',
+                'url' => LeadsDashboard::getUrl(),
+                'icon' => 'heroicon-m-user-group',
+                'active' => $this->currentDashboard === LeadsDashboard::class,
             ];
         }
 

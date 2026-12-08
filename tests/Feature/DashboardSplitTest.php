@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\AnalyticsDashboard;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\EstimateRevenue;
@@ -12,14 +12,6 @@ use App\Filament\Widgets\LeadsAtRiskWidget;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\RecentActivitiesWidget;
-use App\Filament\Widgets\Reports\RevenueByCustomerGroupWidget;
-use App\Filament\Widgets\Reports\RevenueByPrincipalWidget;
-use App\Filament\Widgets\Reports\RevenueTrendWidget;
-use App\Filament\Widgets\Reports\SalesReportStatsWidget;
-use App\Filament\Widgets\Reports\TopCustomersWidget;
-use App\Filament\Widgets\Reports\TopSalesRepresentativesWidget;
-use App\Filament\Widgets\Reports\TopSellingProductsWidget;
-use App\Filament\Widgets\Reports\TopTerritoriesWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
@@ -81,18 +73,13 @@ function widgetSets(): array
                 SalesRepRevenueLeaderboardWidget::class,
             ],
         ],
-        'analytics' => [
-            'page' => AnalyticsDashboard::class,
+        'leads' => [
+            'page' => LeadsDashboard::class,
             'widgets' => [
                 DashboardShortcutsWidget::class,
-                SalesReportStatsWidget::class,
-                RevenueTrendWidget::class,
-                TopSalesRepresentativesWidget::class,
-                TopTerritoriesWidget::class,
-                RevenueByCustomerGroupWidget::class,
-                RevenueByPrincipalWidget::class,
-                TopSellingProductsWidget::class,
-                TopCustomersWidget::class,
+                LeadStatusChart::class,
+                UpcomingLeadsWidget::class,
+                StaleLeadsWidget::class,
             ],
         ],
     ];
@@ -129,26 +116,26 @@ it('shows the Sales dashboard to users with view_sales_dashboard', function () {
     $this->get(SalesDashboard::getUrl())->assertSuccessful();
 });
 
-it('hides the Analytics dashboard from users without view_sales_reports', function () {
+it('hides the Leads dashboard from users without view_leads_dashboard', function () {
     $user = User::factory()->create();
     actingAs($user);
 
-    expect(AnalyticsDashboard::canAccess())->toBeFalse();
+    expect(LeadsDashboard::canAccess())->toBeFalse();
 
-    $this->get(AnalyticsDashboard::getUrl())->assertForbidden();
+    $this->get(LeadsDashboard::getUrl())->assertForbidden();
 });
 
-it('shows the Analytics dashboard to users with view_sales_reports', function () {
+it('shows the Leads dashboard to users with view_leads_dashboard', function () {
     $user = User::factory()->create();
-    $user->givePermissionTo('view_sales_reports');
+    $user->givePermissionTo('view_leads_dashboard');
     actingAs($user);
 
-    expect(AnalyticsDashboard::canAccess())->toBeTrue();
+    expect(LeadsDashboard::canAccess())->toBeTrue();
 
-    $this->get(AnalyticsDashboard::getUrl())->assertSuccessful();
+    $this->get(LeadsDashboard::getUrl())->assertSuccessful();
 });
 
-it('renders dashboard shortcut links to Sales and Analytics for a user with both', function () {
+it('renders dashboard shortcut links to Sales and Leads for a user with both', function () {
     $user = User::factory()->create();
     $user->assignRole('Super Admin');
     actingAs($user);
@@ -156,10 +143,10 @@ it('renders dashboard shortcut links to Sales and Analytics for a user with both
     $this->get(Dashboard::getUrl())
         ->assertSuccessful()
         ->assertSee(SalesDashboard::getUrl(), escape: false)
-        ->assertSee(AnalyticsDashboard::getUrl(), escape: false);
+        ->assertSee(LeadsDashboard::getUrl(), escape: false);
 });
 
-it('omits the Analytics shortcut for a user without view_sales_reports', function () {
+it('omits the Leads shortcut for a user without view_leads_dashboard', function () {
     $user = User::factory()->create();
     $user->givePermissionTo('view_sales_dashboard');
     actingAs($user);
@@ -169,7 +156,7 @@ it('omits the Analytics shortcut for a user without view_sales_reports', functio
     $this->get(Dashboard::getUrl())
         ->assertSuccessful()
         ->assertSee(SalesDashboard::getUrl(), escape: false)
-        ->assertDontSee(AnalyticsDashboard::getUrl(), escape: false);
+        ->assertDontSee(LeadsDashboard::getUrl(), escape: false);
 });
 
 it('omits the shortcuts widget for a user with neither dashboard permission', function () {
@@ -181,13 +168,13 @@ it('omits the shortcuts widget for a user with neither dashboard permission', fu
     $this->get(Dashboard::getUrl())
         ->assertSuccessful()
         ->assertDontSee(SalesDashboard::getUrl(), escape: false)
-        ->assertDontSee(AnalyticsDashboard::getUrl(), escape: false);
+        ->assertDontSee(LeadsDashboard::getUrl(), escape: false);
 });
 
-it('keeps Sales out of the sidebar, like Analytics', function () {
+it('keeps Sales out of the sidebar, like Leads', function () {
     expect(Dashboard::shouldRegisterNavigation())->toBeTrue()
         ->and(SalesDashboard::shouldRegisterNavigation())->toBeFalse()
-        ->and(AnalyticsDashboard::shouldRegisterNavigation())->toBeFalse();
+        ->and(LeadsDashboard::shouldRegisterNavigation())->toBeFalse();
 });
 
 it('still serves each dashboard at its own URL', function (string $page) {
@@ -198,7 +185,7 @@ it('still serves each dashboard at its own URL', function (string $page) {
     $this->get($page::getUrl())->assertSuccessful();
 })->with([
     'sales' => [SalesDashboard::class],
-    'analytics' => [AnalyticsDashboard::class],
+    'leads' => [LeadsDashboard::class],
 ]);
 
 it('lands a sales user on the Sales dashboard after signing in', function () {
@@ -259,8 +246,8 @@ it('marks the dashboard being viewed as active in the shortcuts group', function
         ->not->toContain('fi-color-primary');
 })->with([
     'on homepage' => [Dashboard::class, SalesDashboard::class],
-    'on sales' => [SalesDashboard::class, AnalyticsDashboard::class],
-    'on analytics' => [AnalyticsDashboard::class, SalesDashboard::class],
+    'on sales' => [SalesDashboard::class, LeadsDashboard::class],
+    'on leads' => [LeadsDashboard::class, SalesDashboard::class],
 ]);
 
 it('lists the homepage ahead of the permission-gated dashboards', function () {
@@ -272,7 +259,7 @@ it('lists the homepage ahead of the permission-gated dashboards', function () {
 
     expect($html)->toContain('Homepage')
         ->and(strpos($html, Dashboard::getUrl()))->toBeLessThan(strpos($html, SalesDashboard::getUrl()))
-        ->and(strpos($html, SalesDashboard::getUrl()))->toBeLessThan(strpos($html, AnalyticsDashboard::getUrl()));
+        ->and(strpos($html, SalesDashboard::getUrl()))->toBeLessThan(strpos($html, LeadsDashboard::getUrl()));
 });
 
 it('leaves every shortcut inactive when no dashboard claims the group', function () {
@@ -284,7 +271,7 @@ it('leaves every shortcut inactive when no dashboard claims the group', function
 
     expect($html)->toContain(Dashboard::getUrl())
         ->toContain(SalesDashboard::getUrl())
-        ->toContain(AnalyticsDashboard::getUrl())
+        ->toContain(LeadsDashboard::getUrl())
         ->not->toContain('aria-current')
         ->not->toContain('fi-color-primary');
 });
@@ -301,7 +288,7 @@ it('renders the shortcut group inline instead of as a lazy placeholder', functio
     expect($html)->toContain('Homepage')
         ->and(shortcutAnchor($html, Dashboard::getUrl()))->not->toBeEmpty()
         ->and(shortcutAnchor($html, SalesDashboard::getUrl()))->not->toBeEmpty()
-        ->and(shortcutAnchor($html, AnalyticsDashboard::getUrl()))->not->toBeEmpty();
+        ->and(shortcutAnchor($html, LeadsDashboard::getUrl()))->not->toBeEmpty();
 });
 
 it('navigates the shortcut group without a full page load', function () {
@@ -311,7 +298,7 @@ it('navigates the shortcut group without a full page load', function () {
 
     $html = Livewire::test(DashboardShortcutsWidget::class)->html();
 
-    foreach ([Dashboard::getUrl(), SalesDashboard::getUrl(), AnalyticsDashboard::getUrl()] as $url) {
+    foreach ([Dashboard::getUrl(), SalesDashboard::getUrl(), LeadsDashboard::getUrl()] as $url) {
         expect(shortcutAnchor($html, $url))->toContain('wire:navigate');
     }
 });
@@ -325,5 +312,5 @@ it('tells the shortcuts group which dashboard hosts it', function (string $page)
 })->with([
     'homepage' => [Dashboard::class],
     'sales' => [SalesDashboard::class],
-    'analytics' => [AnalyticsDashboard::class],
+    'leads' => [LeadsDashboard::class],
 ]);
