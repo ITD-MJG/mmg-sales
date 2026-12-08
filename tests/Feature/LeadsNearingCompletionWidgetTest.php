@@ -1,7 +1,7 @@
 <?php
 
 use App\Filament\Resources\Leads\LeadResource;
-use App\Filament\Widgets\UpcomingLeadsWidget;
+use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -36,7 +36,7 @@ it('displays leads nearing completion sorted by date', function () {
         'expected_closing_date' => now()->subDays(1), // Should be excluded by >= now()
     ]);
 
-    livewire(UpcomingLeadsWidget::class)
+    livewire(LeadsNearingCompletionWidget::class)
         ->assertCanSeeTableRecords([$p2, $p1])
         ->assertCanNotSeeTableRecords([$p3])
         ->assertTableActionExists('view');
@@ -47,7 +47,7 @@ it('can navigate to view lead page from record url', function () {
         'expected_closing_date' => now()->addDays(1),
     ]);
 
-    livewire(UpcomingLeadsWidget::class)
+    livewire(LeadsNearingCompletionWidget::class)
         ->assertTableActionHasUrl('view', LeadResource::getUrl('view', ['record' => $lead]), $lead);
 });
 
@@ -65,7 +65,7 @@ it('keeps closed leads out of the leads nearing completion', function () {
         'expected_closing_date' => now()->addDays(3),
     ]);
 
-    livewire(UpcomingLeadsWidget::class)
+    livewire(LeadsNearingCompletionWidget::class)
         ->assertCanSeeTableRecords([$open])
         ->assertCanNotSeeTableRecords([$won]);
 });
@@ -77,6 +77,6 @@ it('keeps a lead closing beyond the next month out of the widget', function () {
         'expected_closing_date' => now()->addDays(90),
     ]);
 
-    livewire(UpcomingLeadsWidget::class)
+    livewire(LeadsNearingCompletionWidget::class)
         ->assertCanNotSeeTableRecords([$farOff]);
 });

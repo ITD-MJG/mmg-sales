@@ -5,10 +5,10 @@ namespace App\Filament\Pages;
 use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\EstimateRevenue;
+use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
-use App\Filament\Widgets\UpcomingLeadsWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Schemas\Schema;
@@ -59,7 +59,7 @@ class LeadsDashboard extends BaseDashboard
             EstimateRevenue::class,
             RecentActivitiesWidget::class,
             LeadStatusChart::class,
-            UpcomingLeadsWidget::class,
+            LeadsNearingCompletionWidget::class,
             StaleLeadsWidget::class,
         ];
     }

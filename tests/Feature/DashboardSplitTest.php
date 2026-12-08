@@ -9,6 +9,7 @@ use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\InvoiceVsTargetChart;
 use App\Filament\Widgets\LeadsAtRiskWidget;
+use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\RecentActivitiesWidget;
@@ -17,7 +18,6 @@ use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
-use App\Filament\Widgets\UpcomingLeadsWidget;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Facades\Filament;
@@ -65,7 +65,6 @@ function widgetSets(): array
                 TargetVsAchievementChart::class,
                 InvoiceVsTargetChart::class,
                 SalesRevenueWidget::class,
-                UpcomingLeadsWidget::class,
                 LeadStatusChart::class,
                 StaleLeadsWidget::class,
                 SalesRepRevenueLeaderboardWidget::class,
@@ -78,7 +77,7 @@ function widgetSets(): array
                 EstimateRevenue::class,
                 RecentActivitiesWidget::class,
                 LeadStatusChart::class,
-                UpcomingLeadsWidget::class,
+                LeadsNearingCompletionWidget::class,
                 StaleLeadsWidget::class,
             ],
         ],

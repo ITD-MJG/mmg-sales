@@ -11,7 +11,6 @@ use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
-use App\Filament\Widgets\UpcomingLeadsWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Schemas\Schema;
@@ -61,7 +60,6 @@ class SalesDashboard extends BaseDashboard
             TargetVsAchievementChart::class,
             InvoiceVsTargetChart::class,
             SalesRevenueWidget::class,
-            UpcomingLeadsWidget::class,
             LeadStatusChart::class,
             StaleLeadsWidget::class,
             SalesRepRevenueLeaderboardWidget::class,
