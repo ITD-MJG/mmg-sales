@@ -2,11 +2,9 @@
 
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Widgets\SalesOrdersWidget;
-use App\Filament\Widgets\SalesTargetWidget;
 use App\Models\DeliveryStatus;
 use App\Models\Department;
 use App\Models\Order;
-use App\Models\Target;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,19 +64,14 @@ test('order stats follow the selected month filter', function () {
         ->assertSee('1 orders');
 });
 
-test('monthly target follows the selected month filter', function () {
-    $user = User::factory()->create();
-    $user->assignRole('Super Admin');
+test('the orders list only registers the orders widget', function () {
+    $widgets = (new ReflectionClass(ListOrders::class))
+        ->getMethod('getHeaderWidgets')
+        ->invoke(new ListOrders());
 
-    Target::create(['user_id' => $user->id, 'year' => 2025, 'month' => 3, 'monthly_target' => 1000000]);
-    Target::create(['user_id' => $user->id, 'year' => now()->year, 'month' => now()->month, 'monthly_target' => 5000000]);
-
-    Livewire::actingAs($user)
-        ->test(SalesTargetWidget::class, ['tableFilters' => ['order_month' => ['value' => '2025-03']]])
-        ->assertSee('March 2025')
-        ->assertSee('1.000.000')
-        ->assertDontSee('5.000.000');
+    expect($widgets)->toBe([SalesOrdersWidget::class]);
 });
+
 
 test('the orders table shows the net sales total', function () {
     $user = User::factory()->create();

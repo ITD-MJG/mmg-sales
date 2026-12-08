@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Widgets\InvoiceVsTargetChart;
-use App\Filament\Widgets\SalesKpiWidget;
-use App\Filament\Widgets\SalesTargetWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
 use App\Models\Department;
 use App\Models\Order;
@@ -34,77 +32,10 @@ afterEach(function () {
     $this->travelBack();
 });
 
-/**
- * @return array<string, Stat>
- */
-function targetStats(): array
-{
-    $stats = (function (): array {
-        return $this->getStats();
-    })->call(app(SalesTargetWidget::class));
 
-    return collect($stats)->keyBy(fn (Stat $stat): string => (string) $stat->getLabel())->all();
-}
 
-it('credits the rep who sold the order, not the administrator who imported it', function () {
-    // Every imported row carries the importer in `created_by` while `sales_id`
-    // holds the rep, so scoring the creator column reported 0% for every rep.
-    Order::factory()->create([
-        'sales_id' => $this->rep->id,
-        'created_by' => $this->importer->id,
-        'order_date' => '2026-06-10',
-        'total_amount' => 500,
-    ]);
 
-    actingAs($this->rep);
 
-    expect(targetStats()['Target Achievement']->getValue())
-        ->toBe('50.0% monthly / 50.0% annual');
-});
-
-it('does not credit the importer with revenue they only loaded', function () {
-    Order::factory()->create([
-        'sales_id' => $this->rep->id,
-        'created_by' => $this->importer->id,
-        'order_date' => '2026-06-10',
-        'total_amount' => 500,
-    ]);
-
-    actingAs($this->importer);
-
-    expect(targetStats()['Target Achievement']->getValue())
-        ->toBe('0.0% monthly / 0.0% annual');
-});
-
-it('shows company-wide target and revenue to staff outside Sales and Marketing', function () {
-    Order::factory()->create([
-        'sales_id' => $this->rep->id,
-        'order_date' => '2026-06-10',
-        'total_amount' => 500,
-    ]);
-
-    $logistics = User::factory()->create(['name' => 'Logistics']);
-
-    actingAs($logistics);
-
-    expect(targetStats()['Target Achievement']->getValue())
-        ->toBe('50.0% monthly / 50.0% annual');
-});
-
-it('counts an order whether or not it has been marked shipped', function () {
-    // `delivery_statuses` may hold no rows at all; achievement must not depend
-    // on a delivery record existing.
-    Order::factory()->create([
-        'sales_id' => $this->rep->id,
-        'order_date' => '2026-06-10',
-        'total_amount' => 1000,
-    ]);
-
-    actingAs($this->rep);
-
-    expect(targetStats()['Target Achievement']->getValue())
-        ->toBe('100.0% monthly / 100.0% annual');
-});
 
 it('plots the rep own revenue against the target rows in rupiah', function () {
     Order::factory()->create([
@@ -189,12 +120,6 @@ it('leaves unpaid orders out of the invoice chart', function () {
     expect(array_sum($data['datasets'][0]['data']))->toBe(0.0);
 });
 
-it('renders both target widgets without error', function () {
-    actingAs($this->rep);
-
-    expect(fn () => targetStats())->not->toThrow(Exception::class);
-    expect(app(SalesKpiWidget::class))->toBeInstanceOf(SalesKpiWidget::class);
-});
 
 it('shows both dataset tooltips when hovering a target comparison month', function (string $widget) {
     $widget = app($widget);
