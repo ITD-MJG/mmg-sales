@@ -38,11 +38,11 @@ function paidOrder(User $rep, float $total, array $payments, array $attributes =
     return $order;
 }
 
-test('only partially or fully paid orders count', function () {
+test('total metric counts all orders regardless of payment status', function () {
     $rep = User::factory()->create();
     paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
     paidOrder($rep, 2000, [['status' => 'pending', 'amount' => 0]]);
-    $unpaid = Order::factory()->create([
+    Order::factory()->create([
         'sales_id' => $rep->id,
         'total_amount' => 5000,
         'order_date' => '2026-03-11',
@@ -54,11 +54,26 @@ test('only partially or fully paid orders count', function () {
         $rep,
     );
 
-    $rows = $service->breakdown('sales_rep', 'total');
+    expect($service->breakdown('sales_rep', 'total')[0]['value'])->toEqual(8000.0);
+});
 
-    expect($rows)->toHaveCount(1)
-        ->and($rows[0]['value'])->toEqual(1000.0)
-        ->and($unpaid->exists)->toBeTrue();
+test('invoice metric still excludes orders without a payment', function () {
+    $rep = User::factory()->create();
+    paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
+    paidOrder($rep, 2000, [['status' => 'pending', 'amount' => 0]]);
+    Order::factory()->create([
+        'sales_id' => $rep->id,
+        'total_amount' => 5000,
+        'order_date' => '2026-03-11',
+    ]);
+
+    $service = new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-03-01'),
+        Carbon::parse('2026-03-31'),
+        $rep,
+    );
+
+    expect($service->breakdown('sales_rep', 'paid')[0]['value'])->toEqual(1000.0);
 });
 
 test('territory groups by the sales reps territory', function () {

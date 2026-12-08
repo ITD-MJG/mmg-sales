@@ -108,8 +108,8 @@ class SalesRevenueWidget extends Widget
     public function getMetricOptions(): array
     {
         return [
-            'total' => 'Total Amount',
-            'paid' => 'Paid Amount',
+            'total' => 'Total PO',
+            'paid' => 'Total Invoice',
         ];
     }
 

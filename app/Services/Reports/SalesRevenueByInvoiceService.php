@@ -38,7 +38,7 @@ final class SalesRevenueByInvoiceService
     {
         $totals = [];
 
-        foreach ($this->orders() as $order) {
+        foreach ($this->orders($metric) as $order) {
             $amount = $metric === 'paid' ? $order->paidAmount() : (float) $order->total_amount;
 
             foreach ($this->weights($order)[$dimension] ?? [] as $key => $group) {
@@ -62,7 +62,7 @@ final class SalesRevenueByInvoiceService
     {
         $rows = [];
 
-        foreach ($this->orders() as $order) {
+        foreach ($this->orders($metric) as $order) {
             $weightsByDimension = $this->weights($order);
             $weights = $weightsByDimension[$dimension] ?? [];
             $weight = $groupKey === null ? 1.0 : ($weights[$groupKey]['weight'] ?? null);
@@ -256,14 +256,20 @@ final class SalesRevenueByInvoiceService
     /**
      * @return Collection<int, Order>
      */
-    private function orders(): Collection
+    private function orders(string $metric): Collection
     {
         $query = Order::query()
             ->whereBetween('orders.order_date', [
                 $this->startDate->toDateString(),
                 $this->endDate->toDateString(),
             ])
-            ->whereHas('paymentStatuses', fn (Builder $payments): Builder => $payments->whereIn('status', ['partial', 'full']));
+            ->when(
+                $metric === 'paid',
+                fn (Builder $q): Builder => $q->whereHas(
+                    'paymentStatuses',
+                    fn (Builder $payments): Builder => $payments->whereIn('status', ['partial', 'full']),
+                ),
+            );
 
         $query = PrincipalScopeService::orders($query, $this->user);
 

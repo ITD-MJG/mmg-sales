@@ -166,7 +166,7 @@ test('changing the group by dimension regroups the values', function () {
         ->assertSee('1.000');
 });
 
-test('changing the value metric switches between total and paid amounts', function () {
+test('value select switches between Total PO and Total Invoice', function () {
     $order = Order::factory()->create([
         'sales_id' => $this->admin->id,
         'total_amount' => 5000,
@@ -180,12 +180,19 @@ test('changing the value metric switches between total and paid amounts', functi
         'effective_date' => '2026-03-12',
     ]);
 
-    $component = Livewire::test(SalesRevenueWidget::class, marchFilters());
+    Order::factory()->create([
+        'sales_id' => $this->admin->id,
+        'total_amount' => 5000,
+        'order_date' => '2026-03-12',
+    ]);
 
-    expect($component->instance()->getTotal())->toBe(6000.0);
+    $component = Livewire::test(SalesRevenueWidget::class, marchFilters())
+        ->assertSee('Total PO')
+        ->assertSee('Total Invoice');
+
+    expect($component->instance()->getTotal())->toBe(11000.0);
 
     $component->set('metric', 'paid');
-
     expect($component->instance()->getTotal())->toBe(1200.0);
     $component->assertSee('1.200');
 });
