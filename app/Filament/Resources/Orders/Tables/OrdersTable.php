@@ -3,16 +3,17 @@
 namespace App\Filament\Resources\Orders\Tables;
 
 use App\Enums\Role as RoleEnum;
-use App\Models\Department;
 use App\Filament\Actions\UpdateDeliveryAction;
 use App\Filament\Actions\UpdatePaymentAction;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Customer;
+use App\Models\Department;
 use App\Models\Order;
 use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
 use Carbon\Carbon;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -54,6 +55,13 @@ class OrdersTable
                     ->label('Net Sales')
                     ->money('IDR')
                     ->sortable(),
+                TextColumn::make('order_items_sum_quantity')
+                    ->label('Total Product')
+                    ->sum('orderItems', 'quantity')
+                    ->badge()
+                    ->color('gray')
+                    ->tooltip('Total ordered product quantity. Click to view products.')
+                    ->action(self::productListAction()),
 
                 TextColumn::make('sales.name')
                     ->label('Sales')
@@ -269,6 +277,18 @@ class OrdersTable
                         ->visible(fn () => auth()->user()?->hasRole('Super Admin')),
                 ]),
             ]);
+    }
+
+    public static function productListAction(): Action
+    {
+        return Action::make('productList')
+            ->label('')
+            ->modalHeading('Products')
+            ->modalContent(fn (Order $record) => view('filament.orders.product-list', [
+                'items' => $record->orderItems()->with(['item.principal', 'principal'])->get(),
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Close');
     }
 
     /**
