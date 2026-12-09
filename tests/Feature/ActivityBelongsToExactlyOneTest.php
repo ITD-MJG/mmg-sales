@@ -54,6 +54,16 @@ it('rejects an activity on neither', function () {
     ]))->toThrow(InvalidArgumentException::class);
 });
 
+it('allows activities without a lead or opportunity for internal event types', function (string $type) {
+    $activity = Activity::factory()->create([
+        'lead_id' => null,
+        'opportunity_id' => null,
+        'type' => $type,
+    ]);
+
+    expect($activity->exists)->toBeTrue();
+})->with(Activity::TYPES_WITHOUT_LEAD_OR_OPPORTUNITY);
+
 it('has the opportunity_id column', function () {
     expect(Schema::hasColumn('activities', 'opportunity_id'))->toBeTrue();
 });

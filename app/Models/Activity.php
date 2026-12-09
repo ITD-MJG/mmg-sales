@@ -47,6 +47,18 @@ class Activity extends Model
         'activity_code',
     ];
 
+    /**
+     * Activity types that do not require a lead or opportunity.
+     *
+     * @var list<string>
+     */
+    public const TYPES_WITHOUT_LEAD_OR_OPPORTUNITY = [
+        'Internal Meeting',
+        'Monthly Meeting',
+        'Event',
+        'Exhibition',
+    ];
+
     protected $casts = [
         'performed_at' => 'datetime',
         'visit_started_at' => 'datetime',
@@ -70,7 +82,9 @@ class Activity extends Model
                 );
             }
 
-            if (! $hasLead && ! $hasOpportunity) {
+            $requiresRelationship = ! in_array($activity->type, self::TYPES_WITHOUT_LEAD_OR_OPPORTUNITY, true);
+
+            if (! $hasLead && ! $hasOpportunity && $requiresRelationship) {
                 throw new InvalidArgumentException(
                     'Activity must belong to either a lead or an opportunity.'
                 );
