@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Lead;
 use App\Models\Order;
+use App\Models\PaymentStatus;
 use App\Models\Target;
 use App\Models\User;
 use App\Services\DashboardMetricsService;
@@ -108,10 +109,10 @@ it('ranks reps by revenue over the window', function () {
 
     expect($rows)->toHaveCount(2)
         ->and($rows[0]['user_id'])->toBe($this->otherRep->id)
-        ->and($rows[0]['revenue'])->toBe(2500.0)
+        ->and($rows[0]['po'])->toBe(2500.0)
         ->and($rows[0]['orders'])->toBe(1)
         ->and($rows[1]['user_id'])->toBe($this->rep->id)
-        ->and($rows[1]['revenue'])->toBe(1500.0)
+        ->and($rows[1]['po'])->toBe(1500.0)
         ->and($rows[1]['orders'])->toBe(2);
 });
 
@@ -138,4 +139,47 @@ it('gives each month in a window a target, defaulting to zero', function () {
     expect($targets)->toHaveCount(12)
         ->and($targets['2026-1'])->toBe(1000.0)
         ->and($targets['2026-6'])->toBe(0.0);
+});
+
+it('splits revenue by rep into PO and invoice amounts', function (): void {
+    $rep = User::factory()->create(['is_active' => true]);
+    $from = now()->startOfMonth();
+    $to = now()->endOfMonth();
+
+    Order::factory()->create([
+        'sales_id' => $rep->id,
+        'order_date' => $from->copy()->addDay()->toDateString(),
+        'total_amount' => 1000,
+    ]);
+    $partial = Order::factory()->create([
+        'sales_id' => $rep->id,
+        'order_date' => $from->copy()->addDays(2)->toDateString(),
+        'total_amount' => 1500,
+    ]);
+    $full = Order::factory()->create([
+        'sales_id' => $rep->id,
+        'order_date' => $from->copy()->addDays(3)->toDateString(),
+        'total_amount' => 2500,
+    ]);
+
+    PaymentStatus::create([
+        'order_id' => $partial->id,
+        'amount' => 400,
+        'status' => 'partial',
+        'payment_date' => $from->copy()->addDays(2)->toDateString(),
+    ]);
+    PaymentStatus::create([
+        'order_id' => $full->id,
+        'amount' => 2500,
+        'status' => 'full',
+        'payment_date' => $from->copy()->addDays(3)->toDateString(),
+    ]);
+
+    $row = $this->metrics->revenueByRep($from, $to, null)
+        ->firstWhere('user_id', $rep->id);
+
+    expect($row['po'])->toBe(5000.0)
+        ->and($row['invoice'])->toBe(2900.0)
+        ->and($row['orders'])->toBe(3)
+        ->and($row)->not->toHaveKey('revenue');
 });

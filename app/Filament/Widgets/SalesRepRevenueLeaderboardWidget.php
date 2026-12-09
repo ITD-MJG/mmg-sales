@@ -41,8 +41,13 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
                     ->label('Sales Rep')
                     ->weight('bold'),
 
-                Tables\Columns\TextColumn::make('revenue')
-                    ->label('Revenue')
+                Tables\Columns\TextColumn::make('po')
+                    ->label('PO')
+                    ->money('IDR')
+                    ->alignRight(),
+
+                Tables\Columns\TextColumn::make('invoice')
+                    ->label('Invoice')
                     ->money('IDR')
                     ->alignRight(),
 
@@ -72,7 +77,7 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
     }
 
     /**
-     * @return list<array{user_id: int, name: string, revenue: float, orders: int, target: float, achievement: float|null}>
+     * @return list<array{user_id: int, name: string, po: float, invoice: float, orders: int, target: float, achievement: float|null}>
      */
     private function rows(): array
     {
@@ -88,19 +93,21 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
 
         return $userIds
             ->map(function (int $id) use ($revenue, $targets, $names): array {
-                $sold = (float) ($revenue[$id]['revenue'] ?? 0);
+                $po = (float) ($revenue[$id]['po'] ?? 0);
+                $invoice = (float) ($revenue[$id]['invoice'] ?? 0);
                 $target = (float) ($targets[$id] ?? 0);
 
                 return [
                     'user_id' => $id,
                     'name' => (string) ($names[$id] ?? 'User #'.$id),
-                    'revenue' => $sold,
+                    'po' => $po,
+                    'invoice' => $invoice,
                     'orders' => (int) ($revenue[$id]['orders'] ?? 0),
                     'target' => $target,
-                    'achievement' => $target > 0 ? ($sold / $target) * 100 : null,
+                    'achievement' => $target > 0 ? ($po / $target) * 100 : null,
                 ];
             })
-            ->sortByDesc('revenue')
+            ->sortByDesc('po')
             ->values()
             ->all();
     }

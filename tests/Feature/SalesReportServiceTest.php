@@ -5,6 +5,7 @@ use App\Models\Customer;
 use App\Models\CustomerGroup;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentStatus;
 use App\Models\Principal;
 use App\Models\User;
 use App\Services\Reports\SalesReportService;
@@ -68,7 +69,7 @@ it('returns revenue by principal from order_items', function () {
     expect($genolutionRevenue)->toBe(100000.0);
 });
 
-it('returns revenue by sales rep from order_items', function () {
+it('returns PO by sales rep from orders', function () {
     $territory = createTerritory();
     $user = User::factory()->create(['territory_id' => $territory->id]);
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
@@ -78,6 +79,7 @@ it('returns revenue by sales rep from order_items', function () {
         'sales_id' => $user->id,
         'end_customer_id' => $customer->id,
         'order_date' => Carbon::now()->format('Y-m-d'),
+        'total_amount' => 300000,
     ]);
     OrderItem::factory()->create([
         'order_id' => $order->id,
@@ -90,7 +92,7 @@ it('returns revenue by sales rep from order_items', function () {
     expect($result->revenueBySalesRep)->not->toBeEmpty();
     $rep = $result->revenueBySalesRep->firstWhere('name', $user->name);
     expect($rep)->not->toBeNull();
-    expect($rep['revenue'])->toBe(300000.0);
+    expect($rep['po'])->toBe(300000.0);
 });
 
 it('returns revenue by territory from order_items', function () {
@@ -234,4 +236,47 @@ it('scopes the territory filter by the order sales rep, not by its creator', fun
 
     expect($service->generate(makeFilters(['territoryId' => $jakarta->id]))->totalOrders)->toBe(1)
         ->and($service->generate(makeFilters(['territoryId' => $bandung->id]))->totalOrders)->toBe(0);
+});
+
+it('splits revenue by sales rep into PO and invoice amounts', function (): void {
+    $territory = createTerritory();
+    $rep = User::factory()->create(['territory_id' => $territory->id]);
+    $start = Carbon::now()->startOfMonth();
+
+    Order::factory()->create([
+        'sales_id' => $rep->id,
+        'order_date' => $start->copy()->addDay()->toDateString(),
+        'total_amount' => 1000,
+    ]);
+    $partial = Order::factory()->create([
+        'sales_id' => $rep->id,
+        'order_date' => $start->copy()->addDays(2)->toDateString(),
+        'total_amount' => 1500,
+    ]);
+    $full = Order::factory()->create([
+        'sales_id' => $rep->id,
+        'order_date' => $start->copy()->addDays(3)->toDateString(),
+        'total_amount' => 2500,
+    ]);
+
+    PaymentStatus::create([
+        'order_id' => $partial->id,
+        'amount' => 400,
+        'status' => 'partial',
+        'payment_date' => $start->copy()->addDays(2)->toDateString(),
+    ]);
+    PaymentStatus::create([
+        'order_id' => $full->id,
+        'amount' => 2500,
+        'status' => 'full',
+        'payment_date' => $start->copy()->addDays(3)->toDateString(),
+    ]);
+
+    $data = (new SalesReportService)->generate(makeFilters());
+    $row = $data->revenueBySalesRep->firstWhere('user_id', $rep->id);
+
+    expect($row['po'])->toBe(5000.0)
+        ->and($row['invoice'])->toBe(2900.0)
+        ->and($row['orders'])->toBe(3)
+        ->and($row)->not->toHaveKey('revenue');
 });

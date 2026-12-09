@@ -135,9 +135,9 @@ class SalesReportService
      * filter already joins that table, and joining it twice makes the alias
      * collide.
      */
-    private function buildBaseQueryWithSalesUser(ReportFilterData $filters): Builder
+    private function buildBaseQueryWithSalesUser(ReportFilterData $filters, bool $withItems = true): Builder
     {
-        $query = $this->buildBaseQueryWithItems($filters);
+        $query = $withItems ? $this->buildBaseQueryWithItems($filters) : $this->buildBaseQuery($filters);
 
         if ($this->hasJoin($query, 'users')) {
             return $query;
@@ -177,17 +177,28 @@ class SalesReportService
 
     private function getRevenueBySalesRep(ReportFilterData $filters): Collection
     {
-        return $this->buildBaseQueryWithSalesUser($filters)
-            ->selectRaw('users.id as user_id, users.name as user_name, SUM(order_items.subtotal) as revenue, COUNT(DISTINCT orders.id) as orders')
+
+        $orders = $this->buildBaseQueryWithSalesUser($filters, (bool) $filters->itemId)
+            ->select('orders.id', 'orders.sales_id', 'orders.total_amount')
+            ->distinct();
+
+        return Order::query()
+            ->fromSub($orders, 'orders')
+            ->join('users', fn ($join) => $join
+                ->on('orders.sales_id', '=', 'users.id')
+                ->where('users.is_active', true))
+            ->selectRaw('users.id as user_id, users.name as user_name, SUM(orders.total_amount) as po, COUNT(*) as orders')
+            ->selectRaw("SUM(COALESCE((SELECT SUM(payment_statuses.amount) FROM payment_statuses WHERE payment_statuses.order_id = orders.id AND payment_statuses.status IN ('partial', 'full')), 0)) as invoice")
             ->groupBy('users.id', 'users.name')
-            ->orderByDesc('revenue')
+            ->orderByDesc('po')
             ->limit(10)
             ->get()
-            ->map(fn ($row) => [
-                'user_id' => $row->user_id,
-                'name' => $row->user_name,
-                'revenue' => (float) $row->revenue,
-                'orders' => $row->orders,
+            ->map(fn ($row): array => [
+                'user_id' => (int) $row->user_id,
+                'name' => (string) $row->user_name,
+                'po' => (float) $row->po,
+                'invoice' => (float) $row->invoice,
+                'orders' => (int) $row->orders,
             ]);
     }
 
