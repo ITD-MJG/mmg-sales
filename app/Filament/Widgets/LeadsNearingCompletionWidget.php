@@ -11,6 +11,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Illuminate\Support\Str;
 
 class LeadsNearingCompletionWidget extends BaseWidget
 {
@@ -46,7 +47,9 @@ class LeadsNearingCompletionWidget extends BaseWidget
                     ->searchable()
                     ->weight('bold'),
                 Tables\Columns\TextColumn::make('customer_name')
-                    ->label('Customer'),
+                    ->label('Customer')
+                    ->formatStateUsing(fn (?string $state): string => Str::limit((string) $state, 25))
+                    ->tooltip(fn (Lead $record): ?string => $record->customer_name),
                 Tables\Columns\TextColumn::make('estimated_revenue')
                     ->label('Expected Revenue')
                     ->money('IDR'),

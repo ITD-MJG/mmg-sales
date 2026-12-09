@@ -80,3 +80,15 @@ it('keeps a lead closing beyond the next month out of the widget', function () {
     livewire(LeadsNearingCompletionWidget::class)
         ->assertCanNotSeeTableRecords([$farOff]);
 });
+
+it('truncates a long customer name in the cell but keeps the full value for the tooltip', function () {
+    $lead = Lead::factory()->create([
+        'title' => 'Long Customer Lead',
+        'customer_name' => 'PT Sumber Makmur Sejahtera Abadi Nusantara',
+        'expected_closing_date' => now()->addDays(2),
+    ]);
+
+    livewire(LeadsNearingCompletionWidget::class)
+        ->assertTableColumnFormattedStateSet('customer_name', 'PT Sumber Makmur Sejahter...', $lead)
+        ->assertSee('PT Sumber Makmur Sejahtera Abadi Nusantara');
+});
