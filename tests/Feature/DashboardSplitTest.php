@@ -325,3 +325,14 @@ it('puts the sales funnel first in the row with the target comparison charts', f
         ->and($widgets[$funnel + 1])->toBe(TargetVsAchievementChart::class)
         ->and($widgets[$funnel + 2])->toBe(InvoiceVsTargetChart::class);
 });
+
+it('shares the last sales row between revenue and the rep table', function (): void {
+    $widgets = widgetClasses((new SalesDashboard)->getWidgets());
+
+    $revenue = array_search(SalesRevenueWidget::class, $widgets, true);
+
+    expect(app(SalesRevenueWidget::class)->getColumnSpan())->toBe(1)
+        ->and($revenue)->not->toBeFalse()
+        ->and($widgets[$revenue + 1])->toBe(SalesRepRevenueLeaderboardWidget::class)
+        ->and(app(SalesRepRevenueLeaderboardWidget::class)->getColumnSpan())->toBe(2);
+});
