@@ -62,10 +62,10 @@ function widgetSets(): array
             'widgets' => [
                 DashboardShortcutsWidget::class,
                 SalesKpiWidget::class,
+                LeadStatusChart::class,
                 TargetVsAchievementChart::class,
                 InvoiceVsTargetChart::class,
                 SalesRevenueWidget::class,
-                LeadStatusChart::class,
                 SalesRepRevenueLeaderboardWidget::class,
             ],
         ],
@@ -311,3 +311,17 @@ it('tells the shortcuts group which dashboard hosts it', function (string $page)
     'sales' => [SalesDashboard::class],
     'leads' => [LeadsDashboard::class],
 ]);
+
+it('puts the sales funnel first in the row with the target comparison charts', function (): void {
+    $widgets = array_map(
+        fn ($widget) => $widget instanceof WidgetConfiguration ? $widget->widget : $widget,
+        (new SalesDashboard)->getWidgets(),
+    );
+
+    $funnel = array_search(LeadStatusChart::class, $widgets, true);
+
+    expect(app(LeadStatusChart::class)->getColumnSpan())->toBe(1)
+        ->and($funnel)->not->toBeFalse()
+        ->and($widgets[$funnel + 1])->toBe(TargetVsAchievementChart::class)
+        ->and($widgets[$funnel + 2])->toBe(InvoiceVsTargetChart::class);
+});

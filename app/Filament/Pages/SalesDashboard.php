@@ -56,10 +56,10 @@ class SalesDashboard extends BaseDashboard
         return [
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
             SalesKpiWidget::class,
+            LeadStatusChart::class,
             TargetVsAchievementChart::class,
             InvoiceVsTargetChart::class,
             SalesRevenueWidget::class,
-            LeadStatusChart::class,
             SalesRepRevenueLeaderboardWidget::class,
         ];
     }
