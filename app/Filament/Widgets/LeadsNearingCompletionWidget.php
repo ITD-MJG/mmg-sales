@@ -50,14 +50,14 @@ class LeadsNearingCompletionWidget extends BaseWidget
                     ->label('Customer')
                     ->formatStateUsing(fn (?string $state): string => Str::limit((string) $state, 25))
                     ->tooltip(fn (Lead $record): ?string => $record->customer_name),
-                Tables\Columns\TextColumn::make('estimated_revenue')
-                    ->label('Expected Revenue')
-                    ->money('IDR'),
                 Tables\Columns\TextColumn::make('expected_closing_date')
                     ->label('Est. Finish')
                     ->date('d M Y')
                     ->formatStateUsing(fn ($state) => $state ? strtoupper(Carbon::parse($state)->translatedFormat('d M Y')) : '-')
                     ->color(fn ($state) => Carbon::parse($state)->isPast() ? 'danger' : (Carbon::parse($state)->diffInDays(now()) <= 7 ? 'warning' : 'success')),
+                Tables\Columns\TextColumn::make('estimated_revenue')
+                    ->label('Expected Revenue')
+                    ->money('IDR'),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => Lead::STATUS_LABELS[$state] ?? ucfirst($state))

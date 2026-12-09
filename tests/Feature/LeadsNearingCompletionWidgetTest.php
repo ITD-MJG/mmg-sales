@@ -92,3 +92,8 @@ it('truncates a long customer name in the cell but keeps the full value for the 
         ->assertTableColumnFormattedStateSet('customer_name', 'PT Sumber Makmur Sejahter...', $lead)
         ->assertSee('PT Sumber Makmur Sejahtera Abadi Nusantara');
 });
+
+it('orders the columns with the finish date before the expected revenue', function () {
+    livewire(LeadsNearingCompletionWidget::class)
+        ->assertSeeInOrder(['Lead Title', 'Customer', 'Est. Finish', 'Expected Revenue']);
+});
