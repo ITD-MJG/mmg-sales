@@ -6,7 +6,9 @@ use Carbon\Carbon;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Number;
 use Spatie\Activitylog\Models\Activity;
+use Throwable;
 
 class AuditLogRelationManager extends RelationManager
 {
@@ -26,7 +28,7 @@ class AuditLogRelationManager extends RelationManager
                     ->wrap(),
 
                 TextColumn::make('changes')
-                    ->label('Changes')
+                    ->label('Field Changes')
                     ->state(fn (Activity $record): string => $this->formatChanges($record))
                     ->wrap(),
                 TextColumn::make('event')
@@ -51,8 +53,8 @@ class AuditLogRelationManager extends RelationManager
     private function formatChanges(Activity $activity): string
     {
         $changes = $activity->attribute_changes?->toArray() ?? [];
-        $old = $changes['old'] ?? $activity->getProperty('old', []) ?? [];
-        $new = $changes['attributes'] ?? $activity->getProperty('attributes', []) ?? [];
+        $old = $changes['old'] ?? $activity->getProperty('old', []);
+        $new = $changes['attributes'] ?? $activity->getProperty('attributes', []);
 
         if (! is_array($old) || ! is_array($new)) {
             return '—';
@@ -81,11 +83,15 @@ class AuditLogRelationManager extends RelationManager
         }
 
         if ($field === 'estimated_revenue') {
-            return 'Rp '.number_format((float) $value, 0, ',', '.');
+            return Number::currency((float) $value, 'IDR');
         }
 
         if ($field === 'expected_closing_date') {
-            return Carbon::parse($value)->format('Y-m-d');
+            try {
+                return strtoupper(Carbon::parse($value)->translatedFormat('d M Y'));
+            } catch (Throwable) {
+                return (string) $value;
+            }
         }
 
         return (string) $value;

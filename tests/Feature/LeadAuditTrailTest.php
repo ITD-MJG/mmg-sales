@@ -4,8 +4,10 @@ use App\Filament\Resources\Leads\Pages\ViewLead;
 use App\Filament\Resources\Leads\RelationManagers\AuditLogRelationManager;
 use App\Models\Lead;
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Number;
 
 use function Pest\Laravel\seed;
 use function Pest\Livewire\livewire;
@@ -35,7 +37,13 @@ it('shows expected revenue and estimated finish changes in the lead audit trail'
         ->assertCanSeeTableRecords([$activity])
         ->assertTableColumnStateSet(
             'changes',
-            "Expected Revenue: Rp 1.000.000 → Rp 2.000.000\nEstimated Finish: 2026-01-01 → 2026-01-05",
+            sprintf(
+                "Expected Revenue: %s → %s\nEstimated Finish: %s → %s",
+                Number::currency(1000000, 'IDR'),
+                Number::currency(2000000, 'IDR'),
+                strtoupper(Carbon::parse('2026-01-01')->translatedFormat('d M Y')),
+                strtoupper(Carbon::parse('2026-01-05')->translatedFormat('d M Y')),
+            ),
             $activity,
         );
 });

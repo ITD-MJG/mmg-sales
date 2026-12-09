@@ -11,7 +11,7 @@ class TargetVsLeadsWidget extends ChartWidget
 {
     use InteractsWithPageFilters;
 
-    protected ?string $heading = 'Target vs Leads';
+    protected ?string $heading = 'Target vs Leads (Count)';
 
     protected int|string|array $columnSpan = 1;
 
