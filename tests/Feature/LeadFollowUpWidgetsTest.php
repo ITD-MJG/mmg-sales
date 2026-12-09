@@ -148,3 +148,19 @@ it('puts the quiet and nearing-completion lists in one dashboard row', function 
         ->and(app(LeadsNearingCompletionWidget::class)->getColumnSpan())->toBe(2)
         ->and(app(StaleLeadsWidget::class)->getColumnSpan())->toBe(2);
 });
+
+it('lists the lead code apart from the title in the quiet list', function () {
+    $lead = Lead::factory()->create([
+        'created_by' => $this->user->id,
+        'lead_code' => 'LD-2026-000123456789',
+        'title' => 'Renewal For The Whole Eastern Region Portfolio',
+        'status' => 'prospect',
+        'last_contacted_at' => null,
+    ]);
+
+    Livewire::test(StaleLeadsWidget::class)
+        ->assertSeeInOrder(['Lead Code', 'Lead Title'])
+        ->assertTableColumnFormattedStateSet('lead_code', 'LD-2026-000123456789', $lead)
+        ->assertTableColumnFormattedStateSet('title', 'Renewal For The Whole Eas...', $lead)
+        ->assertSee('Renewal For The Whole Eastern Region Portfolio');
+});

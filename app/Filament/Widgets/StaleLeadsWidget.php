@@ -11,6 +11,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
+use Illuminate\Support\Str;
 
 /**
  * Open leads nobody has touched for a fortnight, longest silence first.
@@ -52,9 +53,15 @@ class StaleLeadsWidget extends TableWidget
             })
             ->columns([
                 Tables\Columns\TextColumn::make('lead_code')
-                    ->label('Lead')
-                    ->description(fn (Lead $record): ?string => $record->title)
-                    ->weight('bold'),
+                    ->label('Lead Code')
+                    ->weight('bold')
+                    ->formatStateUsing(fn (?string $state): string => Str::limit((string) $state, 25))
+                    ->tooltip(fn (Lead $record): ?string => $record->lead_code),
+
+                Tables\Columns\TextColumn::make('title')
+                    ->label('Lead Title')
+                    ->formatStateUsing(fn (?string $state): string => Str::limit((string) $state, 25))
+                    ->tooltip(fn (Lead $record): ?string => $record->title),
 
                 Tables\Columns\TextColumn::make('customer_name')
                     ->label('Customer')
