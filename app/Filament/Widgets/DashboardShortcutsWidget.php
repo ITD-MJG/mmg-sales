@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
 use Filament\Widgets\Widget;
@@ -47,7 +46,8 @@ class DashboardShortcutsWidget extends Widget
     }
 
     /**
-     * Homepage comes first so the group reads home -> sales -> leads.
+     * Sales comes first because it is the page users land on; the homepage
+     * dashboard is not offered here.
      *
      * Only offer pages the user is allowed to open. LeadsDashboard is gated
      * on the view_sales_reports permission, so listing it unconditionally would
@@ -58,16 +58,6 @@ class DashboardShortcutsWidget extends Widget
     protected function getDestinations(): array
     {
         $destinations = [];
-
-        if (Dashboard::canAccess()) {
-            $destinations[] = [
-                'label' => 'Homepage',
-                'description' => 'Lead status, expected revenue and monthly orders',
-                'url' => Dashboard::getUrl(),
-                'icon' => 'heroicon-m-home',
-                'active' => $this->currentDashboard === Dashboard::class,
-            ];
-        }
 
         if (SalesDashboard::canAccess()) {
             $destinations[] = [

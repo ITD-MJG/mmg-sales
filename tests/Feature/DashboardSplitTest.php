@@ -50,14 +50,6 @@ function widgetClasses(array $widgets): array
 function widgetSets(): array
 {
     return [
-        'homepage' => [
-            'page' => Dashboard::class,
-            'widgets' => [
-                DashboardShortcutsWidget::class,
-                OrganizationKpiWidget::class,
-                LeadsAtRiskWidget::class,
-            ],
-        ],
         'sales' => [
             'page' => SalesDashboard::class,
             'widgets' => [
@@ -95,6 +87,29 @@ it('renders each dashboard with its widget set', function (string $page, array $
 
     expect(widgetClasses((new $page)->getWidgets()))->toBe($widgets);
 })->with(fn () => collect(widgetSets())->map(fn (array $set) => [$set['page'], $set['widgets']])->all());
+
+it('serves the home dashboard to users without sales access', function () {
+    $user = User::factory()->create();
+    actingAs($user);
+
+    $this->get(Dashboard::getUrl())
+        ->assertSuccessful()
+        ->assertSee(Dashboard::getNavigationLabel());
+
+    expect(widgetClasses((new Dashboard)->getWidgets()))->toBe([
+        DashboardShortcutsWidget::class,
+        OrganizationKpiWidget::class,
+        LeadsAtRiskWidget::class,
+    ]);
+});
+
+it('forwards the panel home to the Sales dashboard for sales users', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('view_sales_dashboard');
+    actingAs($user);
+
+    $this->get(Dashboard::getUrl())->assertRedirect(SalesDashboard::getUrl());
+});
 
 it('hides the Sales dashboard from users without view_sales_dashboard', function () {
     $user = User::factory()->create();
@@ -139,7 +154,7 @@ it('renders dashboard shortcut links to Sales and Leads for a user with both', f
     $user->assignRole('Super Admin');
     actingAs($user);
 
-    $this->get(Dashboard::getUrl())
+    $this->get(SalesDashboard::getUrl())
         ->assertSuccessful()
         ->assertSee(SalesDashboard::getUrl(), escape: false)
         ->assertSee(LeadsDashboard::getUrl(), escape: false);
@@ -152,7 +167,7 @@ it('omits the Leads shortcut for a user without view_leads_dashboard', function 
 
     expect(DashboardShortcutsWidget::canView())->toBeTrue();
 
-    $this->get(Dashboard::getUrl())
+    $this->get(SalesDashboard::getUrl())
         ->assertSuccessful()
         ->assertSee(SalesDashboard::getUrl(), escape: false)
         ->assertDontSee(LeadsDashboard::getUrl(), escape: false);
@@ -244,20 +259,18 @@ it('marks the dashboard being viewed as active in the shortcuts group', function
         ->not->toContain('aria-current')
         ->not->toContain('fi-color-primary');
 })->with([
-    'on homepage' => [Dashboard::class, SalesDashboard::class],
     'on sales' => [SalesDashboard::class, LeadsDashboard::class],
     'on leads' => [LeadsDashboard::class, SalesDashboard::class],
 ]);
 
-it('lists the homepage ahead of the permission-gated dashboards', function () {
+it('lists the Sales dashboard ahead of the permission-gated Leads dashboard', function () {
     $user = User::factory()->create();
     $user->assignRole('Super Admin');
     actingAs($user);
 
     $html = Livewire::test(DashboardShortcutsWidget::class)->html();
 
-    expect($html)->toContain('Homepage')
-        ->and(strpos($html, Dashboard::getUrl()))->toBeLessThan(strpos($html, SalesDashboard::getUrl()))
+    expect($html)->not->toContain('Homepage')
         ->and(strpos($html, SalesDashboard::getUrl()))->toBeLessThan(strpos($html, LeadsDashboard::getUrl()));
 });
 
@@ -268,8 +281,7 @@ it('leaves every shortcut inactive when no dashboard claims the group', function
 
     $html = Livewire::test(DashboardShortcutsWidget::class)->html();
 
-    expect($html)->toContain(Dashboard::getUrl())
-        ->toContain(SalesDashboard::getUrl())
+    expect($html)->toContain(SalesDashboard::getUrl())
         ->toContain(LeadsDashboard::getUrl())
         ->not->toContain('aria-current')
         ->not->toContain('fi-color-primary');
@@ -282,10 +294,9 @@ it('renders the shortcut group inline instead of as a lazy placeholder', functio
 
     expect(DashboardShortcutsWidget::isLazy())->toBeFalse();
 
-    $html = $this->get(Dashboard::getUrl())->assertSuccessful()->getContent();
+    $html = $this->get(SalesDashboard::getUrl())->assertSuccessful()->getContent();
 
-    expect($html)->toContain('Homepage')
-        ->and(shortcutAnchor($html, Dashboard::getUrl()))->not->toBeEmpty()
+    expect($html)->not->toContain('Homepage')
         ->and(shortcutAnchor($html, SalesDashboard::getUrl()))->not->toBeEmpty()
         ->and(shortcutAnchor($html, LeadsDashboard::getUrl()))->not->toBeEmpty();
 });
@@ -297,7 +308,7 @@ it('navigates the shortcut group without a full page load', function () {
 
     $html = Livewire::test(DashboardShortcutsWidget::class)->html();
 
-    foreach ([Dashboard::getUrl(), SalesDashboard::getUrl(), LeadsDashboard::getUrl()] as $url) {
+    foreach ([SalesDashboard::getUrl(), LeadsDashboard::getUrl()] as $url) {
         expect(shortcutAnchor($html, $url))->toContain('wire:navigate');
     }
 });
