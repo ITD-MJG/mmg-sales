@@ -7,20 +7,15 @@ use App\Filament\Widgets\Reports\TargetVsLeadWidget;
 use App\Filament\Widgets\Reports\TargetVsOrdersWidget;
 use App\Filament\Widgets\Reports\TargetVsOrderWidget;
 
-function leadsDashboardWidgetClasses(): array
-{
-    return (new LeadsDashboard)->getWidgets();
-}
-
 it('registers lead target comparison widgets on the Leads dashboard', function (): void {
-    $widgets = leadsDashboardWidgetClasses();
+    $widgets = (new LeadsDashboard)->getWidgets();
 
     expect($widgets)->toContain(TargetVsLeadsWidget::class)
         ->and($widgets)->toContain(TargetVsLeadWidget::class);
 });
 
 it('does not register order target comparison widgets on the Leads dashboard', function (): void {
-    $widgets = leadsDashboardWidgetClasses();
+    $widgets = (new LeadsDashboard)->getWidgets();
 
     expect($widgets)->not->toContain(TargetVsOrdersWidget::class)
         ->and($widgets)->not->toContain(TargetVsOrderWidget::class);

@@ -3,8 +3,11 @@
 use App\Filament\Widgets\Reports\TopSalesRepresentativesWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 use function Pest\Livewire\livewire;
+
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->actingAs(User::factory()->create(['is_active' => true]));

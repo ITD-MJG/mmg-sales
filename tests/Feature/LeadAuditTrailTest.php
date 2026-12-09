@@ -60,3 +60,26 @@ it('leaves the changes cell empty for unrelated lead updates', function (): void
         ->assertCanSeeTableRecords([$activity])
         ->assertTableColumnStateSet('changes', '—', $activity);
 });
+
+it('shows the new value only when a lead is created with tracked fields', function (): void {
+    $lead = Lead::factory()->create([
+        'estimated_revenue' => 1500000,
+        'expected_closing_date' => '2026-02-10',
+    ]);
+    $activity = $lead->activitiesAsSubject()->where('event', 'created')->latest()->first();
+
+    livewire(AuditLogRelationManager::class, [
+        'ownerRecord' => $lead,
+        'pageClass' => ViewLead::class,
+    ])
+        ->assertCanSeeTableRecords([$activity])
+        ->assertTableColumnStateSet(
+            'changes',
+            sprintf(
+                "Expected Revenue: — → %s\nEstimated Finish: — → %s",
+                Number::currency(1500000, 'IDR'),
+                strtoupper(Carbon::parse('2026-02-10')->translatedFormat('d M Y')),
+            ),
+            $activity,
+        );
+});
