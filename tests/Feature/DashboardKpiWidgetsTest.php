@@ -202,9 +202,10 @@ it('shows every rep in the leaderboard including one with a target and no revenu
     $byName = collect($rows)->keyBy('name');
 
     expect($byName)->toHaveKeys(['Rep One', 'Rep Two'])
-        ->and($byName['Rep One']['revenue'])->toBe(1000.0)
+        ->and($byName['Rep One']['po'])->toBe(1000.0)
+        ->and($byName['Rep One']['invoice'])->toBe(0.0)
         ->and($byName['Rep One']['achievement'])->not->toBeNull()
-        ->and($byName['Rep Two']['revenue'])->toBe(0.0)
+        ->and($byName['Rep Two']['po'])->toBe(0.0)
         ->and($byName['Rep Two']['achievement'])->toBe(0.0);
 });
 
