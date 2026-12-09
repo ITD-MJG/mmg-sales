@@ -97,21 +97,23 @@ class DashboardMetricsService
     }
 
     /**
-     * Revenue per rep, highest first, for the leaderboard.
+     * PO and invoice revenue per rep, highest PO first, for the leaderboard.
      *
      * @param  list<int>|null  $userIds
-     * @return Collection<int, array{user_id: int, name: string, revenue: float, orders: int}>
+     * @return Collection<int, array{user_id: int, name: string, po: float, invoice: float, orders: int}>
      */
     public function revenueByRep(CarbonInterface $from, CarbonInterface $to, ?array $userIds, int $limit = 10): Collection
     {
+
         $query = Order::query()
             ->join('users', fn ($join) => $join
                 ->on('orders.sales_id', '=', 'users.id')
                 ->where('users.is_active', true))
             ->whereBetween('orders.order_date', [$from->copy()->toDateString(), $to->copy()->toDateString()])
-            ->selectRaw('users.id as user_id, users.name as user_name, SUM(orders.total_amount) as revenue, COUNT(*) as orders')
+            ->selectRaw('users.id as user_id, users.name as user_name, SUM(orders.total_amount) as po, COUNT(*) as orders')
+            ->selectRaw("SUM(COALESCE((SELECT SUM(payment_statuses.amount) FROM payment_statuses WHERE payment_statuses.order_id = orders.id AND payment_statuses.status IN ('partial', 'full')), 0)) as invoice")
             ->groupBy('users.id', 'users.name')
-            ->orderByDesc('revenue')
+            ->orderByDesc('po')
             ->limit($limit);
 
         if ($userIds !== null) {
@@ -121,7 +123,8 @@ class DashboardMetricsService
         return $query->get()->map(fn ($row): array => [
             'user_id' => (int) $row->user_id,
             'name' => (string) $row->user_name,
-            'revenue' => (float) $row->revenue,
+            'po' => (float) $row->po,
+            'invoice' => (float) $row->invoice,
             'orders' => (int) $row->orders,
         ]);
     }

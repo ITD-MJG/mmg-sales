@@ -25,8 +25,12 @@ class TopSalesRepresentativesWidget extends TableWidget
                     ->state(fn ($record, $rowLoop) => $rowLoop->iteration),
                 TextColumn::make('name')
                     ->label('Name'),
-                TextColumn::make('revenue')
-                    ->label('Revenue')
+                TextColumn::make('po')
+                    ->label('PO')
+                    ->money('IDR')
+                    ->alignRight(),
+                TextColumn::make('invoice')
+                    ->label('Invoice')
                     ->money('IDR')
                     ->alignRight(),
                 TextColumn::make('orders')
