@@ -111,7 +111,7 @@ class DashboardMetricsService
                 ->where('users.is_active', true))
             ->whereBetween('orders.order_date', [$from->copy()->toDateString(), $to->copy()->toDateString()])
             ->selectRaw('users.id as user_id, users.name as user_name, SUM(orders.total_amount) as po, COUNT(*) as orders')
-            ->selectRaw("SUM(COALESCE((SELECT SUM(payment_statuses.amount) FROM payment_statuses WHERE payment_statuses.order_id = orders.id AND payment_statuses.status IN ('partial', 'full')), 0)) as invoice")
+            ->selectRaw('SUM(COALESCE('.Order::paidAmountSubquery().', 0)) as invoice')
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('po')
             ->limit($limit);

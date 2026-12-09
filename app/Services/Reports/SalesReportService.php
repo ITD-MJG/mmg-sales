@@ -135,9 +135,9 @@ class SalesReportService
      * filter already joins that table, and joining it twice makes the alias
      * collide.
      */
-    private function buildBaseQueryWithSalesUser(ReportFilterData $filters, bool $withItems = true): Builder
+    private function buildBaseQueryWithSalesUser(ReportFilterData $filters, bool $joinItems = true): Builder
     {
-        $query = $withItems ? $this->buildBaseQueryWithItems($filters) : $this->buildBaseQuery($filters);
+        $query = $joinItems ? $this->buildBaseQueryWithItems($filters) : $this->buildBaseQuery($filters);
 
         if ($this->hasJoin($query, 'users')) {
             return $query;
@@ -178,7 +178,7 @@ class SalesReportService
     private function getRevenueBySalesRep(ReportFilterData $filters): Collection
     {
 
-        $orders = $this->buildBaseQueryWithSalesUser($filters, (bool) $filters->itemId)
+        $orders = $this->buildBaseQueryWithSalesUser($filters, joinItems: (bool) $filters->itemId)
             ->select('orders.id', 'orders.sales_id', 'orders.total_amount')
             ->distinct();
 
@@ -188,7 +188,7 @@ class SalesReportService
                 ->on('orders.sales_id', '=', 'users.id')
                 ->where('users.is_active', true))
             ->selectRaw('users.id as user_id, users.name as user_name, SUM(orders.total_amount) as po, COUNT(*) as orders')
-            ->selectRaw("SUM(COALESCE((SELECT SUM(payment_statuses.amount) FROM payment_statuses WHERE payment_statuses.order_id = orders.id AND payment_statuses.status IN ('partial', 'full')), 0)) as invoice")
+            ->selectRaw('SUM(COALESCE('.Order::paidAmountSubquery().', 0)) as invoice')
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('po')
             ->limit(10)

@@ -165,6 +165,15 @@ class Order extends Model
     }
 
     /**
+     * SQL form of paidAmount() for aggregate reports, where the sum must stay
+     * inside the query. Callers must reference the orders table as `orders`.
+     */
+    public static function paidAmountSubquery(): string
+    {
+        return "(SELECT SUM(payment_statuses.amount) FROM payment_statuses WHERE payment_statuses.order_id = orders.id AND payment_statuses.status IN ('partial', 'full'))";
+    }
+
+    /**
      * What is still owed. Clamped at zero because an overpayment is rejected
      * upstream; a negative here could only ever mean corrupt data.
      */
