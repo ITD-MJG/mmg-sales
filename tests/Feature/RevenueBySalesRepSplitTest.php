@@ -1,7 +1,8 @@
 <?php
 
 use App\Filament\Widgets\Reports\TopSalesRepresentativesWidget;
-use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
+use App\Filament\Widgets\SalesRepInvoiceWidget;
+use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -13,12 +14,21 @@ beforeEach(function (): void {
     $this->actingAs(User::factory()->create(['is_active' => true]));
 });
 
-it('shows PO and invoice columns in both sales rep revenue widgets', function (string $widget): void {
-    livewire($widget)
+it('measures PO in the PO table and invoice in the invoice table', function (): void {
+    livewire(SalesRepPurchaseOrderWidget::class)
+        ->assertTableColumnExists('po')
+        ->assertTableColumnDoesNotExist('invoice')
+        ->assertTableColumnDoesNotExist('revenue');
+
+    livewire(SalesRepInvoiceWidget::class)
+        ->assertTableColumnExists('invoice')
+        ->assertTableColumnDoesNotExist('po')
+        ->assertTableColumnDoesNotExist('revenue');
+})->group('dashboard');
+
+it('keeps both figures in the reports sales rep table', function (): void {
+    livewire(TopSalesRepresentativesWidget::class)
         ->assertTableColumnExists('po')
         ->assertTableColumnExists('invoice')
         ->assertTableColumnDoesNotExist('revenue');
-})->with([
-    [SalesRepRevenueLeaderboardWidget::class],
-    [TopSalesRepresentativesWidget::class],
-])->group('dashboard');
+})->group('dashboard');

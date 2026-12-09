@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\SalesKpiWidget;
-use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
+use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Order;
@@ -197,7 +197,7 @@ it('shows every rep in the leaderboard including one with a target and no revenu
 
     $rows = (function (): array {
         return $this->rows();
-    })->call(app(SalesRepRevenueLeaderboardWidget::class));
+    })->call(app(SalesRepPurchaseOrderWidget::class));
 
     $byName = collect($rows)->keyBy('name');
 
@@ -216,7 +216,7 @@ it('renders the leaderboard with a rep who sold nothing', function () {
     $admin->assignRole('Super Admin');
     actingAs($admin);
 
-    Livewire::test(SalesRepRevenueLeaderboardWidget::class)
+    Livewire::test(SalesRepPurchaseOrderWidget::class)
         ->assertOk()
         ->assertSee('Rep Two')
         ->assertSee('0.0%');

@@ -15,20 +15,20 @@ use Illuminate\Database\Eloquent\Model;
  * months the dashboard charts cover.
  *
  * Reps with a target but no revenue are listed too: an empty row is the finding,
- * and a leaderboard built only from orders cannot show it.
+ * and a leaderboard built only from orders cannot show it. Each concrete widget
+ * ranks and measures one figure (PO or invoice) so the two tables stay apart.
  */
-class SalesRepRevenueLeaderboardWidget extends TableWidget
+abstract class SalesRepRevenueTableWidget extends TableWidget
 {
     use HasVisibilityScope;
 
-    /** Only the strongest reps are worth a dashboard row. */
-    private const TOP_ROWS = 5;
-
     protected int|string|array $columnSpan = 2;
 
-    protected static ?int $sort = 7;
+    /** Row key holding the figure this table ranks by. */
+    abstract protected function measureKey(): string;
 
-    protected static ?string $heading = 'Revenue by Sales Rep';
+    /** Column label for that figure. */
+    abstract protected function measureLabel(): string;
 
     public function getTableRecordKey(Model|array $record): string
     {
@@ -44,13 +44,8 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
                     ->label('Sales Rep')
                     ->weight('bold'),
 
-                Tables\Columns\TextColumn::make('po')
-                    ->label('PO')
-                    ->money('IDR')
-                    ->alignRight(),
-
-                Tables\Columns\TextColumn::make('invoice')
-                    ->label('Invoice')
+                Tables\Columns\TextColumn::make($this->measureKey())
+                    ->label($this->measureLabel())
                     ->money('IDR')
                     ->alignRight(),
 
@@ -82,7 +77,7 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
     /**
      * @return list<array{user_id: int, name: string, po: float, invoice: float, orders: int, target: float, achievement: float|null}>
      */
-    private function rows(): array
+    protected function rows(): array
     {
         $metrics = app(DashboardMetricsService::class);
         $months = $metrics->recentMonths();
@@ -93,12 +88,14 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
 
         $userIds = $revenue->keys()->merge($targets->keys())->unique()->values();
         $names = User::query()->whereIn('id', $userIds)->pluck('name', 'id');
+        $measure = $this->measureKey();
 
         return $userIds
-            ->map(function (int $id) use ($revenue, $targets, $names): array {
+            ->map(function (int $id) use ($revenue, $targets, $names, $measure): array {
                 $po = (float) ($revenue[$id]['po'] ?? 0);
                 $invoice = (float) ($revenue[$id]['invoice'] ?? 0);
                 $target = (float) ($targets[$id] ?? 0);
+                $figure = $measure === 'invoice' ? $invoice : $po;
 
                 return [
                     'user_id' => $id,
@@ -107,12 +104,11 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
                     'invoice' => $invoice,
                     'orders' => (int) ($revenue[$id]['orders'] ?? 0),
                     'target' => $target,
-                    'achievement' => $target > 0 ? ($po / $target) * 100 : null,
+                    'achievement' => $target > 0 ? ($figure / $target) * 100 : null,
                 ];
             })
-            ->sortByDesc('po')
+            ->sortByDesc($measure)
             ->values()
-            ->take(self::TOP_ROWS)
             ->all();
     }
 }

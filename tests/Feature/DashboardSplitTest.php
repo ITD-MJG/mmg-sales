@@ -14,7 +14,8 @@ use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\SalesKpiWidget;
-use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
+use App\Filament\Widgets\SalesRepInvoiceWidget;
+use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
@@ -66,7 +67,8 @@ function widgetSets(): array
                 TargetVsAchievementChart::class,
                 InvoiceVsTargetChart::class,
                 SalesRevenueWidget::class,
-                SalesRepRevenueLeaderboardWidget::class,
+                SalesRepPurchaseOrderWidget::class,
+                SalesRepInvoiceWidget::class,
             ],
         ],
         'leads' => [
@@ -320,19 +322,22 @@ it('puts the sales funnel first in the row with the target comparison charts', f
 
     $funnel = array_search(LeadStatusChart::class, $widgets, true);
 
-    expect(app(LeadStatusChart::class)->getColumnSpan())->toBe(1)
+    expect(app(LeadStatusChart::class)->getColumnSpan())->toBe(2)
         ->and($funnel)->not->toBeFalse()
         ->and($widgets[$funnel + 1])->toBe(TargetVsAchievementChart::class)
         ->and($widgets[$funnel + 2])->toBe(InvoiceVsTargetChart::class);
 });
 
-it('shares the last sales row between revenue and the rep table', function (): void {
+it('gives revenue a full row and halves the next row between the rep tables', function (): void {
     $widgets = widgetClasses((new SalesDashboard)->getWidgets());
 
     $revenue = array_search(SalesRevenueWidget::class, $widgets, true);
 
-    expect(app(SalesRevenueWidget::class)->getColumnSpan())->toBe(1)
+    expect((new SalesDashboard)->getColumns())->toBe(4)
+        ->and(app(SalesRevenueWidget::class)->getColumnSpan())->toBe('full')
         ->and($revenue)->not->toBeFalse()
-        ->and($widgets[$revenue + 1])->toBe(SalesRepRevenueLeaderboardWidget::class)
-        ->and(app(SalesRepRevenueLeaderboardWidget::class)->getColumnSpan())->toBe(2);
+        ->and($widgets[$revenue + 1])->toBe(SalesRepPurchaseOrderWidget::class)
+        ->and($widgets[$revenue + 2])->toBe(SalesRepInvoiceWidget::class)
+        ->and(app(SalesRepPurchaseOrderWidget::class)->getColumnSpan())->toBe(2)
+        ->and(app(SalesRepInvoiceWidget::class)->getColumnSpan())->toBe(2);
 });

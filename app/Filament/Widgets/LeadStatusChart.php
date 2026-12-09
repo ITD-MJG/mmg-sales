@@ -67,9 +67,9 @@ class LeadStatusChart extends Widget
 
     protected string $view = 'filament.widgets.lead-status-chart';
 
-    // One column, so the funnel shares the row with Expected Revenue by Closing
-    // Month and Monthly Order Value on the three-column dashboard grid.
-    protected int|string|array $columnSpan = 1;
+    // Two columns, so the funnel shares the four-column sales grid row with
+    // Expected Revenue by Closing Month and Monthly Order Value.
+    protected int|string|array $columnSpan = 2;
 
     public static function canView(): bool
     {

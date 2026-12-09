@@ -7,7 +7,8 @@ use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\InvoiceVsTargetChart;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\SalesKpiWidget;
-use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
+use App\Filament\Widgets\SalesRepInvoiceWidget;
+use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -43,7 +44,7 @@ class SalesDashboard extends BaseDashboard
 
     public function getColumns(): int|array
     {
-        return 3;
+        return 4;
     }
 
     /**
@@ -60,7 +61,8 @@ class SalesDashboard extends BaseDashboard
             TargetVsAchievementChart::class,
             InvoiceVsTargetChart::class,
             SalesRevenueWidget::class,
-            SalesRepRevenueLeaderboardWidget::class,
+            SalesRepPurchaseOrderWidget::class,
+            SalesRepInvoiceWidget::class,
         ];
     }
 
