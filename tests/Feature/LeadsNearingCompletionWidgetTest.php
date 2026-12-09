@@ -97,3 +97,14 @@ it('orders the columns with the finish date before the expected revenue', functi
     livewire(LeadsNearingCompletionWidget::class)
         ->assertSeeInOrder(['Lead Title', 'Customer', 'Est. Finish', 'Expected Revenue']);
 });
+
+it('shows five leads per page and pages through the rest', function () {
+    $leads = collect(range(1, 6))->map(fn (int $day): Lead => Lead::factory()->create([
+        'title' => "Lead {$day}",
+        'expected_closing_date' => now()->addDays($day),
+    ]));
+
+    livewire(LeadsNearingCompletionWidget::class)
+        ->assertCanSeeTableRecords($leads->take(5), inOrder: true)
+        ->assertCanNotSeeTableRecords([$leads->last()]);
+});

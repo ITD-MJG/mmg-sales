@@ -29,13 +29,12 @@ class LeadsNearingCompletionWidget extends BaseWidget
             ->query(function () {
                 $query = PrincipalScopeService::leads(Lead::query(), auth()->user())
                     // Open leads only: a won or lost deal cannot be "nearing
-                    // completion", and closed rows crowded the five slots.
+                    // completion", and closed rows crowded the page.
                     ->whereNotIn('status', ['closed_won', 'closed_lost'])
                     ->whereNotNull('expected_closing_date')
                     ->where('expected_closing_date', '>=', now()->startOfDay())
                     ->where('expected_closing_date', '<=', now()->addDays(30)->toDateString())
-                    ->orderBy('expected_closing_date', 'asc')
-                    ->limit(5);
+                    ->orderBy('expected_closing_date', 'asc');
 
                 self::applyDashboardLeadVisibilityScope($query);
 
@@ -78,6 +77,8 @@ class LeadsNearingCompletionWidget extends BaseWidget
                 ViewAction::make()
                     ->url(fn (?Lead $record): ?string => $record ? LeadResource::getUrl('view', ['record' => $record]) : null),
             ])
+            ->paginated([5, 10])
+            ->defaultPaginationPageOption(5)
             ->recordUrl(
                 fn (?Lead $record): ?string => $record ? LeadResource::getUrl('view', ['record' => $record]) : null,
             );
