@@ -16,5 +16,5 @@ it('widens the recent activities table to fill the freed dashboard space', funct
     $widgets = (new LeadsDashboard)->getWidgets();
 
     expect($widgets)->toContain(RecentActivitiesWidget::class)
-        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe(2);
+        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe(3);
 });

@@ -48,7 +48,7 @@ class LeadsDashboard extends BaseDashboard
 
     public function getColumns(): int|array
     {
-        return 3;
+        return 4;
     }
 
     public function getWidgets(): array

@@ -142,8 +142,9 @@ it('spans the whole dashboard row, since it is the only list on the homepage', f
 it('puts the quiet and nearing-completion lists in one dashboard row', function (): void {
     $widgets = (new LeadsDashboard)->getWidgets();
 
-    expect($widgets)->toContain(StaleLeadsWidget::class)
+    expect((new LeadsDashboard)->getColumns())->toBe(4)
+        ->and($widgets)->toContain(StaleLeadsWidget::class)
         ->and($widgets)->toContain(LeadsNearingCompletionWidget::class)
         ->and(app(LeadsNearingCompletionWidget::class)->getColumnSpan())->toBe(2)
-        ->and(app(StaleLeadsWidget::class)->getColumnSpan())->toBe(1);
+        ->and(app(StaleLeadsWidget::class)->getColumnSpan())->toBe(2);
 });

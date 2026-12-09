@@ -25,7 +25,7 @@ class StaleLeadsWidget extends TableWidget
 
     private const STALE_AFTER_DAYS = 14;
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 2;
 
     protected static ?int $sort = 6;
 
