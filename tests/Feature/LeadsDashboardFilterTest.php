@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\DTOs\ReportFilterData;
 use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
-use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\Reports\SalesReportStatsWidget;
 use App\Filament\Widgets\RevenueByPrincipalChart;
 use App\Filament\Widgets\TopVisitedCustomersChart;
@@ -129,5 +128,5 @@ it('keeps the dashboards free of per-dashboard charts that duplicate the reports
         ->not->toContain(SalesReportStatsWidget::class)
         ->not->toContain(RevenueByPrincipalChart::class)
         ->not->toContain(TopVisitedCustomersChart::class)
-        ->toContain(LeadStatusChart::class);
+        ->not->toContain(LeadStatusChart::class);
 });

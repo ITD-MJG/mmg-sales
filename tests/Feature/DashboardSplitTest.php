@@ -13,8 +13,6 @@ use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\RecentActivitiesWidget;
-use App\Filament\Widgets\Reports\TargetVsLeadsWidget;
-use App\Filament\Widgets\Reports\TargetVsLeadWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
@@ -77,9 +75,6 @@ function widgetSets(): array
                 DashboardShortcutsWidget::class,
                 EstimateRevenue::class,
                 RecentActivitiesWidget::class,
-                TargetVsLeadsWidget::class,
-                TargetVsLeadWidget::class,
-                LeadStatusChart::class,
                 LeadsNearingCompletionWidget::class,
                 StaleLeadsWidget::class,
             ],

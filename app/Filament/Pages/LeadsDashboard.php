@@ -6,10 +6,7 @@ use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\LeadsNearingCompletionWidget;
-use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\RecentActivitiesWidget;
-use App\Filament\Widgets\Reports\TargetVsLeadsWidget;
-use App\Filament\Widgets\Reports\TargetVsLeadWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
@@ -60,9 +57,6 @@ class LeadsDashboard extends BaseDashboard
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
             EstimateRevenue::class,
             RecentActivitiesWidget::class,
-            TargetVsLeadsWidget::class,
-            TargetVsLeadWidget::class,
-            LeadStatusChart::class,
             LeadsNearingCompletionWidget::class,
             StaleLeadsWidget::class,
         ];
