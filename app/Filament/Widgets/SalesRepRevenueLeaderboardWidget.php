@@ -21,6 +21,9 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
 {
     use HasVisibilityScope;
 
+    /** Only the strongest reps are worth a dashboard row. */
+    private const TOP_ROWS = 5;
+
     protected int|string|array $columnSpan = 2;
 
     protected static ?int $sort = 7;
@@ -109,6 +112,7 @@ class SalesRepRevenueLeaderboardWidget extends TableWidget
             })
             ->sortByDesc('po')
             ->values()
+            ->take(self::TOP_ROWS)
             ->all();
     }
 }
