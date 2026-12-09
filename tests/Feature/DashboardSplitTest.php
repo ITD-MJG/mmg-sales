@@ -68,7 +68,6 @@ function widgetSets(): array
                 InvoiceVsTargetChart::class,
                 SalesRevenueWidget::class,
                 LeadStatusChart::class,
-                StaleLeadsWidget::class,
                 SalesRepRevenueLeaderboardWidget::class,
             ],
         ],

@@ -9,7 +9,6 @@ use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepRevenueLeaderboardWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
-use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
@@ -61,7 +60,6 @@ class SalesDashboard extends BaseDashboard
             InvoiceVsTargetChart::class,
             SalesRevenueWidget::class,
             LeadStatusChart::class,
-            StaleLeadsWidget::class,
             SalesRepRevenueLeaderboardWidget::class,
         ];
     }
