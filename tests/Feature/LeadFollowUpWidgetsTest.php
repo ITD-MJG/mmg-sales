@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Widgets\LeadsAtRiskWidget;
+use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Models\Lead;
 use App\Models\User;
@@ -135,4 +137,13 @@ it('keeps closed leads out of the quiet list', function () {
 
 it('spans the whole dashboard row, since it is the only list on the homepage', function () {
     expect(app(LeadsAtRiskWidget::class)->getColumnSpan())->toBe('full');
+});
+
+it('puts the quiet and nearing-completion lists in one dashboard row', function (): void {
+    $widgets = (new LeadsDashboard)->getWidgets();
+
+    expect($widgets)->toContain(StaleLeadsWidget::class)
+        ->and($widgets)->toContain(LeadsNearingCompletionWidget::class)
+        ->and(app(LeadsNearingCompletionWidget::class)->getColumnSpan())->toBe(2)
+        ->and(app(StaleLeadsWidget::class)->getColumnSpan())->toBe(1);
 });

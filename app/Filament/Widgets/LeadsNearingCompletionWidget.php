@@ -18,7 +18,7 @@ class LeadsNearingCompletionWidget extends BaseWidget
 
     protected static ?int $sort = 3;
 
-    protected int|string|array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 2;
 
     protected static ?string $heading = 'Leads Nearing Completion';
 
