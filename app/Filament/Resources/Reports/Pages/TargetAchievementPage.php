@@ -73,7 +73,11 @@ class TargetAchievementPage extends Page
                         Select::make('user_id')
                             ->label('Sales Representative')
                             ->options(fn () => User::query()
-                                ->whereHas('targets')
+                                // A manager holds no row of their own but still
+                                // reports the sum of their team, so both count.
+                                ->where(fn ($query) => $query
+                                    ->whereHas('targets')
+                                    ->orWhereHas('subordinates', fn ($subordinates) => $subordinates->where('is_active', true)))
                                 ->orderBy('name')
                                 ->pluck('name', 'id'))
                             ->searchable()

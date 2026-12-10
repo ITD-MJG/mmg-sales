@@ -6,6 +6,7 @@ use App\DTOs\ReportFilterData;
 use App\Filament\Widgets\Concerns\FormatsKpiValues;
 use App\Models\Target;
 use App\Services\DashboardMetricsService;
+use App\Services\TargetScopeService;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -36,11 +37,14 @@ class SalesKpiWidget extends StatsOverviewWidget
 
         $metrics = app(DashboardMetricsService::class);
         $wholeCompany = ! $user->isSalesOrMarketingDepartment();
-        $ownRecords = $wholeCompany ? null : [$user->id];
+        // A manager is measured on their book, so the target and the revenue it
+        // is compared against have to come from the same set of reps.
+        $bookIds = $wholeCompany ? null : TargetScopeService::viewerIds($user);
+        $ownRecords = $bookIds;
         $period = $this->period();
 
         $targetScope = fn () => Target::query()
-            ->when(! $wholeCompany, fn ($query) => $query->where('user_id', $user->id));
+            ->when($bookIds !== null, fn ($query) => $query->whereIn('user_id', $bookIds));
 
         $monthlyTarget = (float) $targetScope()
             ->where('year', $period['year'])

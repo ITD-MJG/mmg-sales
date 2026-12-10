@@ -46,7 +46,7 @@ class TargetScopeService
      */
     public static function isManager(User $user): bool
     {
-        return $user->subordinates()->where('is_active', true)->exists();
+        return OrgScopeService::leadsTeam($user);
     }
 
     /**
@@ -61,10 +61,6 @@ class TargetScopeService
             return [];
         }
 
-        return User::query()
-            ->whereIn('id', $ids)
-            ->whereDoesntHave('subordinates', fn ($query) => $query->where('is_active', true))
-            ->pluck('id')
-            ->all();
+        return OrgScopeService::leafUserIds($ids);
     }
 }

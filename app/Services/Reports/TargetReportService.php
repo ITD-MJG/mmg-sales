@@ -7,7 +7,10 @@ use App\DTOs\TargetReportData;
 use App\Models\Opportunity;
 use App\Models\Order;
 use App\Models\Target;
+use App\Models\User;
+use App\Services\OrgScopeService;
 use App\Services\PrincipalScopeService;
+use App\Services\TargetScopeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -92,9 +95,20 @@ class TargetReportService
         $query = Target::query()->whereIn('year', $years);
 
         if ($filters->userId) {
-            $query->where('user_id', $filters->userId);
+            // Picking a manager reports the book they carry, not the row they
+            // used to type for themselves.
+            $picked = User::find($filters->userId);
+
+            $query->whereIn(
+                'user_id',
+                $picked ? TargetScopeService::ownerIdsFor($picked) : [$filters->userId],
+            );
         } elseif (! empty($filters->userIds)) {
             $query->whereIn('user_id', $filters->userIds);
+        } else {
+            // Unfiltered means the whole company: a manager's row would be
+            // counted on top of the reps whose numbers it already is.
+            $query->whereHas('user', fn (Builder $user): Builder => OrgScopeService::onlyLeaves($user));
         }
 
         $monthly = $query->get(['year', 'month', 'monthly_target'])

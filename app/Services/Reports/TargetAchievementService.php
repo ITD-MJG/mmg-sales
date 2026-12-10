@@ -7,7 +7,9 @@ use App\DTOs\TargetAchievementData;
 use App\Models\Opportunity;
 use App\Models\Order;
 use App\Models\Target;
+use App\Models\User;
 use App\Services\PrincipalScopeService;
+use App\Services\TargetScopeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -31,6 +33,15 @@ class TargetAchievementService
             return $this->empty();
         }
 
+        // A manager holds no target row of their own: their number is the sum of
+        // the reps below them, so a single selection fans out to the whole book.
+        $user = User::find($userId);
+        $userIds = $user ? TargetScopeService::ownerIdsFor($user) : [(int) $userId];
+
+        if ($userIds === []) {
+            return $this->empty();
+        }
+
         $startYear = (int) $filters->startDate->year;
         $endYear = (int) $filters->endDate->year;
 
@@ -38,7 +49,7 @@ class TargetAchievementService
         // months, not years. Matching on `year` alone would return every month of
         // an overlapping year: a Jul-Sep filter would report the full year's total.
         $targets = Target::query()
-            ->where('user_id', $userId)
+            ->whereIn('user_id', $userIds)
             ->whereBetween('year', [$startYear, $endYear])
             ->where(function ($query) use ($filters, $startYear, $endYear): void {
                 if ($startYear === $endYear) {
@@ -70,7 +81,7 @@ class TargetAchievementService
         $monthlyTarget = (float) $targets->sum('monthly_target');
         $orderQuery = fn (): Builder => PrincipalScopeService::applyToOrders(
             Order::query()
-                ->where('created_by', $userId)
+                ->whereIn('created_by', $userIds)
                 ->whereBetween('order_date', [$filters->startDate, $filters->endDate]),
             $filters->principalIds,
         );
@@ -80,7 +91,7 @@ class TargetAchievementService
 
         $leadQuery = PrincipalScopeService::applyToOpportunities(
             Opportunity::query()
-                ->where('created_by', $userId)
+                ->whereIn('created_by', $userIds)
                 ->whereBetween('created_at', [$filters->startDate, $filters->endDate]),
             $filters->principalIds,
         );
@@ -97,21 +108,24 @@ class TargetAchievementService
             leadAchievement: $monthlyTarget > 0 ? ($leadValue / $monthlyTarget) * 100 : 0,
             totalOrders: $totalOrders,
             totalLeads: $totalLeads,
-            monthlyBreakdown: $this->getMonthlyBreakdown($filters, $userId),
+            monthlyBreakdown: $this->getMonthlyBreakdown($filters, $userIds),
         );
     }
 
-    private function getMonthlyBreakdown(ReportFilterData $filters, int $userId): Collection
+    private function getMonthlyBreakdown(ReportFilterData $filters, array $userIds): Collection
     {
         $targets = Target::query()
-            ->where('user_id', $userId)
+            ->whereIn('user_id', $userIds)
             ->whereBetween('year', [(int) $filters->startDate->year, (int) $filters->endDate->year])
             ->get()
-            ->keyBy(fn (Target $target) => "{$target->year}-{$target->month}");
+            // Several reps can share a month, so a target is a sum over the book
+            // rather than a single row.
+            ->groupBy(fn (Target $target) => "{$target->year}-{$target->month}")
+            ->map(fn (Collection $rows): object => (object) ['monthly_target' => (float) $rows->sum('monthly_target')]);
 
         $orderTotals = PrincipalScopeService::applyToOrders(
             Order::query()
-                ->where('created_by', $userId)
+                ->whereIn('created_by', $userIds)
                 ->whereBetween('order_date', [$filters->startDate, $filters->endDate]),
             $filters->principalIds,
         )
@@ -122,7 +136,7 @@ class TargetAchievementService
 
         $leadTotals = PrincipalScopeService::applyToOpportunities(
             Opportunity::query()
-                ->where('created_by', $userId)
+                ->whereIn('created_by', $userIds)
                 ->whereBetween('created_at', [$filters->startDate, $filters->endDate]),
             $filters->principalIds,
         )

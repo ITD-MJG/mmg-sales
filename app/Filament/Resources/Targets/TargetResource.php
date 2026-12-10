@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Targets;
 use App\Filament\Resources\Targets\Pages\ManageTargets;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Target;
+use App\Models\User;
+use App\Services\TargetScopeService;
 use Carbon\Carbon;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -22,9 +24,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Component;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
+use Livewire\Component;
 
 class TargetResource extends Resource
 {
@@ -46,7 +48,15 @@ class TargetResource extends Resource
             ->components([
                 Select::make('user_id')
                     ->label('Sales Representative')
-                    ->relationship('user', 'name')
+                    // Only reps hold a row. A manager's number is the sum of the
+                    // rows below them, so they must never appear as an option.
+                    ->relationship('user', 'name', modifyQueryUsing: fn (Builder $query) => self::assignableUserQuery($query))
+                    ->default(function (): ?int {
+                        $visible = self::visibleUserIds();
+
+                        return $visible !== null && count($visible) === 1 ? auth()->id() : null;
+                    })
+                    ->helperText('Managers are excluded: their target is the sum of their team.')
                     ->required()
                     ->rule(fn (Get $get, Component $livewire): Unique => Rule::unique('targets', 'user_id')
                         // Create submits a whole year through the repeater, so
@@ -56,6 +66,15 @@ class TargetResource extends Resource
                             ? $query->where('year', $get('year'))->where('month', $get('month'))
                             : $query->where('year', $get('year')))
                         ->ignore(self::currentRecordKey($livewire)))
+                    // The picker already excludes managers; this keeps a crafted
+                    // request from handing one a row of their own.
+                    ->rule(fn (): \Closure => function (string $attribute, $value, \Closure $fail): void {
+                        $target = User::find($value);
+
+                        if ($target && TargetScopeService::isManager($target)) {
+                            $fail('A manager is measured by their team and does not hold a target of their own.');
+                        }
+                    })
                     ->validationMessages([
                         'unique' => 'This representative already has targets for that year. Edit the existing rows instead.',
                     ]),
@@ -136,6 +155,19 @@ class TargetResource extends Resource
     public static function monthName(int $month): string
     {
         return Carbon::create()->month($month)->format('F');
+    }
+
+    /**
+     * The users a target row may be assigned to: the viewer's own book, minus
+     * every manager, whose number is derived rather than entered.
+     */
+    protected static function assignableUserQuery(Builder $query): Builder
+    {
+        $visible = self::visibleUserIds();
+
+        return $query
+            ->whereDoesntHave('subordinates', fn (Builder $subordinates) => $subordinates->where('is_active', true))
+            ->when($visible !== null, fn (Builder $scoped) => $scoped->whereIn('id', $visible));
     }
 
     /**
