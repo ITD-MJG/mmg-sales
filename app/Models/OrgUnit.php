@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\OrgUnitFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * An instance node of the reporting hierarchy: one manager's team.
+ *
+ * `App\Models\Position` is the rank catalogue (one row per rank, shared by everyone
+ * holding it); this is the tree of actual teams, which is what scoping resolves.
+ */
+class OrgUnit extends Model
+{
+    /** @use HasFactory<OrgUnitFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'position_id',
+        'leader_user_id',
+        'parent_id',
+        'department_id',
+        'see_all',
+        'is_active',
+        'sort',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'see_all' => 'boolean',
+            'is_active' => 'boolean',
+            'sort' => 'integer',
+        ];
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort');
+    }
+
+    public function leader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'leader_user_id');
+    }
+
+    public function position(): BelongsTo
+    {
+        return $this->belongsTo(Position::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * The unit's members: the leader plus everyone reporting to them.
+     */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function territories(): BelongsToMany
+    {
+        return $this->belongsToMany(Territory::class, 'org_unit_territory');
+    }
+
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /**
+     * This unit's id plus the ids of every unit beneath it.
+     *
+     * @return array<int, int>
+     */
+    public function getAllDescendantIds(): array
+    {
+        $ids = [$this->id];
+
+        foreach ($this->children as $child) {
+            $ids = array_merge($ids, $child->getAllDescendantIds());
+        }
+
+        return $ids;
+    }
+}

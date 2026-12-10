@@ -70,6 +70,7 @@ class User extends Authenticatable implements FilamentUser
         'department_id',
         'position_id',
         'territory_id',
+        'org_unit_id',
         'manager_id',
         'sales_target',
         'target_metadata',
@@ -124,6 +125,11 @@ class User extends Authenticatable implements FilamentUser
     public function territory(): BelongsTo
     {
         return $this->belongsTo(Territory::class);
+    }
+
+    public function orgUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrgUnit::class);
     }
 
     public function manager(): BelongsTo
