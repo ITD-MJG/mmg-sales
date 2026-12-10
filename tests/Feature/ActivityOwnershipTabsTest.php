@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\Activities\Pages\ListActivities;
 use App\Models\Activity;
 use App\Models\Department;
+use App\Models\OrgUnit;
 use App\Models\Role;
 use App\Models\Territory;
 use App\Models\User;
@@ -30,7 +31,8 @@ test('managers with subordinates receive both My and My Team tabs', function ():
     $user->department_id = $salesDepartment->id;
     $user->save();
 
-    User::factory()->create(['manager_id' => $user->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $user->id]);
+    User::factory()->create(['org_unit_id' => $unit->id]);
 
     $this->actingAs($user);
 
@@ -40,7 +42,7 @@ test('managers with subordinates receive both My and My Team tabs', function ():
     expect(array_keys($component->getTabs()))->toBe(['my', 'team']);
 });
 
-test('users without subordinates only receive the My tab', function (): void {
+test('users without a team only receive the My tab', function (): void {
     $user = User::factory()->create();
     $user->assignRole('Sales Representative');
 
@@ -59,11 +61,15 @@ test('My Activities shows only activities the user created while My Team Activit
     $manager->department()->associate(Department::factory()->create(['name' => 'Sales']));
     $manager->save();
 
-    $directReport = User::factory()->create([
-        'manager_id' => $manager->id,
-        'territory_id' => $territory->id,
+    $unit = OrgUnit::factory()->create([
+        'name' => 'ASM Team',
+        'leader_user_id' => $manager->id,
+        'parent_id' => null,
     ]);
-    $peer = User::factory()->create(['territory_id' => $territory->id]);
+    $unit->territories()->sync([$territory->id]);
+
+    $directReport = User::factory()->create(['org_unit_id' => $unit->id]);
+    $peer = User::factory()->create();
     $outsider = User::factory()->create();
 
     $ownActivity = Activity::factory()->create([
@@ -104,7 +110,8 @@ test('My Activities shows only activities the user created while My Team Activit
 test('outcome remains a filter that can be combined with ownership tabs', function (): void {
     $manager = User::factory()->create();
     $manager->assignRole('Sales Manager');
-    $report = User::factory()->create(['manager_id' => $manager->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $report = User::factory()->create(['org_unit_id' => $unit->id]);
 
     $ownInterested = Activity::factory()->create([
         'user_id' => $manager->id,

@@ -25,6 +25,6 @@ return [
     |
     */
 
-    'resolver' => env('ORG_SCOPE_RESOLVER', 'legacy'),
+    'resolver' => env('ORG_SCOPE_RESOLVER', 'org'),
 
 ];

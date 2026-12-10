@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Observers\ActivityObserver;
 use App\Services\ResourceCodeGenerator;
+use App\Services\ScopeResolver;
 use App\Traits\HasCode;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -165,12 +166,12 @@ class Activity extends Model
             return true;
         }
 
-        // Territory managers (RSM/ASM) may comment on their reps' activities
-        // even without being creator/attendee/collaborator — mirrors how
-        // ActivityScopeService already shows them these records.
-        return $this->lead?->created_by === $user->id || in_array($this->lead?->created_by, $user->subordinateUserIds(), true)
+        // A manager may comment on their team's activities without being
+        // creator, attendee or collaborator — mirrors how ActivityScopeService
+        // already shows them these records.
+        return ScopeResolver::canSee($user, $this->lead?->created_by)
             || ($this->opportunity?->isAccessibleBy($user) ?? false)
-            || $user->managesTerritoryOf($this->user);
+            || ScopeResolver::canSee($user, $this->user_id);
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\Targets\TargetResource;
+use App\Models\OrgUnit;
 use App\Models\Position;
 use App\Models\Role;
 use App\Models\Target;
@@ -39,7 +40,13 @@ it('shows own and reporting-line targets but hides unrelated targets', function 
 
     $manager = User::factory()->create(['position_id' => $managerPosition->id, 'territory_id' => $territory->id]);
     $manager->assignRole('Sales Manager');
-    $report = User::factory()->create(['manager_id' => $manager->id, 'position_id' => $repPosition->id, 'territory_id' => $territory->id]);
+    $unit = OrgUnit::factory()->create([
+        'name' => 'Sales Team',
+        'leader_user_id' => $manager->id,
+    ]);
+    $unit->territories()->sync([$territory->id]);
+
+    $report = User::factory()->create(['org_unit_id' => $unit->id, 'position_id' => $repPosition->id]);
     $report->assignRole('Sales Representative');
     $other = User::factory()->create();
     $other->assignRole('Sales Representative');

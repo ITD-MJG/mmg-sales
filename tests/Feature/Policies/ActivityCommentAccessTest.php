@@ -2,10 +2,10 @@
 
 use App\Models\Activity;
 use App\Models\ActivityComment;
+use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Opportunity;
-use App\Models\Department;
-use App\Models\Territory;
+use App\Models\OrgUnit;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,50 +84,49 @@ it('lets a super admin comment on any activity', function () {
 
     expect(canComment($admin, $activity))->toBeTrue();
 });
-it('lets an area sales manager comment on a rep activity in their territory', function () {
-    $territory = Territory::factory()->create();
 
-    $rep = User::factory()->create(['territory_id' => $territory->id]);
-    $activity = Activity::factory()->create(['user_id' => $rep->id]);
-
-    $manager = User::factory()->create(['territory_id' => $territory->id]);
+it('lets an area sales manager comment on a rep activity in their unit', function () {
+    $manager = User::factory()->create();
     $manager->assignRole('Area Sales Manager');
+
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $rep = User::factory()->create(['org_unit_id' => $unit->id]);
+
+    $activity = Activity::factory()->create(['user_id' => $rep->id]);
 
     expect(canComment($manager, $activity))->toBeTrue();
 });
 
-it('denies an area sales manager commenting outside their territory', function () {
-    $territory = Territory::factory()->create();
-    $other = Territory::factory()->create();
+it('denies an area sales manager commenting outside their unit', function () {
+    $manager = User::factory()->create();
 
-    $rep = User::factory()->create(['territory_id' => $other->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    User::factory()->create(['org_unit_id' => $unit->id]);
+
+    $rep = User::factory()->create();
     $activity = Activity::factory()->create(['user_id' => $rep->id]);
 
-    $manager = User::factory()->create(['territory_id' => $territory->id]);
     $manager->assignRole('Area Sales Manager');
 
     expect(canComment($manager, $activity))->toBeFalse();
 });
 
-it('denies an area sales manager without a territory', function () {
-    $territory = Territory::factory()->create();
-
-    $rep = User::factory()->create(['territory_id' => $territory->id]);
+it('denies an area sales manager who leads no unit', function () {
+    $rep = User::factory()->create();
     $activity = Activity::factory()->create(['user_id' => $rep->id]);
 
-    $manager = User::factory()->create(['territory_id' => null]);
+    $manager = User::factory()->create();
     $manager->assignRole('Area Sales Manager');
 
     expect(canComment($manager, $activity))->toBeFalse();
 });
 
-it('denies a territory-matching user in a non-manager role', function () {
-    $territory = Territory::factory()->create();
-
-    $rep = User::factory()->create(['territory_id' => $territory->id]);
+it('denies a unit mate in a non-manager role', function () {
+    $unit = OrgUnit::factory()->create();
+    $rep = User::factory()->create(['org_unit_id' => $unit->id]);
     $activity = Activity::factory()->create(['user_id' => $rep->id]);
 
-    $peer = User::factory()->create(['territory_id' => $territory->id]);
+    $peer = User::factory()->create(['org_unit_id' => $unit->id]);
     $peer->assignRole('Sales Staff');
 
     expect(canComment($peer, $activity))->toBeFalse();

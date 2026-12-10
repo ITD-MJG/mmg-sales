@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Leads\RelationManagers;
 use App\Models\Activity;
 use App\Models\ActivityComment;
 use App\Models\Lead;
+use App\Services\ScopeResolver;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -39,7 +40,7 @@ class ActivityCommentsRelationManager extends RelationManager
 
         $allowed = $user?->can('create_activity_comment')
             && $lead instanceof Lead
-            && ($user->hasGlobalVisibility() || $lead->created_by === $user->id || in_array($lead->created_by, $user->subordinateUserIds(), true));
+            && ScopeResolver::canSee($user, $lead->created_by);
 
         return $allowed ? Response::allow() : Response::deny();
     }

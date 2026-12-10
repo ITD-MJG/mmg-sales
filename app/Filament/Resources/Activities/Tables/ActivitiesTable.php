@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\Activities\Tables;
 
-use App\Enums\Role;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Models\Activity;
 use App\Models\ActivityComment;
-use App\Models\User;
+use App\Services\ScopeResolver;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -62,10 +61,7 @@ class ActivitiesTable
 
             $query->orWhereHas('attendees', fn (Builder $attendees): Builder => $attendees->whereKey($user->id));
 
-            $visibleOwnerIds = array_merge([$user->id], $user->subordinateUserIds());
-            if ($user->hasAnyRole(Role::names(Role::territoryScoped())) && $user->territory_id) {
-                $visibleOwnerIds = User::active()->where('territory_id', $user->territory_id)->pluck('id')->all();
-            }
+            $visibleOwnerIds = ScopeResolver::bookUserIds($user);
             $leadIds = DB::table('leads')->whereIn('created_by', $visibleOwnerIds)->pluck('id');
 
             if ($leadIds->isNotEmpty()) {

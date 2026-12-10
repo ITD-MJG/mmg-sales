@@ -11,6 +11,7 @@ use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrgUnit;
 use App\Models\Principal;
 use App\Models\Target;
 use App\Models\User;
@@ -52,9 +53,11 @@ beforeEach(function () {
     ]);
     $this->manager->assignRole('Sales Manager');
 
+    $this->unit = OrgUnit::factory()->create(['leader_user_id' => $this->manager->id]);
+
     $this->subordinate = User::factory()->create([
         'name' => 'Subordinate',
-        'manager_id' => $this->manager->id,
+        'org_unit_id' => $this->unit->id,
         'department_id' => $this->salesDepartment->id,
     ]);
     $this->subordinate->assignRole('Sales Representative');
@@ -205,9 +208,9 @@ it('scopes expected revenue targets to the manager plus subordinates', function 
     expect(estimateSum(widgetData(EstimateRevenue::class), 1))->toBe(6240.0);
 });
 
-it('gives an own-records-only role its own records and no subordinates', function () {
-    // A Sales Representative never sees the records of users below them.
-    $lead = User::factory()->create(['manager_id' => $this->subordinate->id]);
+it('shows a plain rep only their own records', function () {
+    // Scope follows the unit you lead: this rep leads none, so they see only themselves.
+    $lead = User::factory()->create();
     $lead->assignRole('Sales Representative');
 
     Lead::factory()->create([

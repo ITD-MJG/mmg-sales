@@ -5,48 +5,62 @@ namespace App\Services;
 use App\Models\User;
 
 /**
- * The one switch between the legacy hierarchy and the org-unit tree.
+ * The single seam every scope lookup goes through.
  *
- * Every scope decision in the app funnels through these two methods, so flipping
- * `organization.resolver` to `org` moves the whole app at once and flipping it back
- * reverts the deploy. Nothing else should read the config key.
+ * It exists so callers never have to know whether they are asking for "no filter"
+ * or "these ids": null and an array mean different things to a whereIn(), and
+ * getting that wrong silently widens visibility.
  */
 class ScopeResolver
 {
-    public static function usesOrgTree(): bool
-    {
-        return config('organization.resolver') === 'org';
-    }
-
     /**
-     * @return list<int>|null null means "everything, apply no filter"
+     * Users whose records this viewer may read, or null for "no filter at all".
+     *
+     * @return list<int>|null
      */
     public static function visibleUserIds(?User $user): ?array
     {
-        if ($user === null || $user->hasGlobalVisibility()) {
-            return null;
-        }
-
-        return self::usesOrgTree()
-            ? OrgScopeService::scopeUserIds($user)
-            : SalesScopeService::ownBookUserIds($user);
+        return $user === null ? [] : OrgScopeService::scopeUserIds($user);
     }
 
     /**
-     * The same set, but never null: callers here index concrete ids.
-     *
-     * A `see_all` unit is the only way the tree returns null for a non-global user,
-     * and it means the whole company, so it resolves to every active user.
+     * The same set, never null — for callers that have to build a whereIn().
      *
      * @return list<int>
      */
-    public static function bookUserIds(User $user): array
+    public static function bookUserIds(?User $user): array
     {
-        if (! self::usesOrgTree()) {
-            return SalesScopeService::ownBookUserIds($user);
+        return self::visibleUserIds($user)
+            ?? User::query()->where('is_active', true)->pluck('id')->all();
+    }
+
+    /**
+     * Can the viewer read a single user's records? Null viewer or target = no.
+     */
+    public static function canSee(?User $viewer, ?int $otherUserId): bool
+    {
+        if ($viewer === null || $otherUserId === null) {
+            return false;
         }
 
-        return OrgScopeService::scopeUserIds($user)
-            ?? User::query()->active()->pluck('id')->all();
+        $visible = self::visibleUserIds($viewer);
+
+        return $visible === null || in_array($otherUserId, $visible, true);
+    }
+
+    /**
+     * Everyone below the viewer, never the viewer: "my team" in policies and tabs.
+     *
+     * @return list<int>
+     */
+    public static function teamUserIds(?User $user): array
+    {
+        $visible = self::visibleUserIds($user);
+
+        if ($user === null || $visible === null) {
+            return [];
+        }
+
+        return array_values(array_diff($visible, [$user->id]));
     }
 }

@@ -5,6 +5,7 @@ use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrgUnit;
 use App\Models\PaymentStatus;
 use App\Models\Principal;
 use App\Models\Product;
@@ -358,9 +359,11 @@ test('visibility limits reps to their own invoices and managers to their team', 
     );
 
     $manager = User::factory()->create(['name' => 'Manager', 'department_id' => $department->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
     $rep = User::factory()->create([
         'name' => 'Rep',
         'manager_id' => $manager->id,
+        'org_unit_id' => $unit->id,
         'department_id' => $department->id,
     ]);
     $outsider = User::factory()->create(['name' => 'Outsider', 'department_id' => $department->id]);
@@ -393,7 +396,8 @@ test('area sales managers count as supervisors in the revenue breakdown', functi
     );
     $rep = User::factory()->create(['department_id' => $department->id, 'name' => 'Rep']);
     $manager = User::factory()->create(['department_id' => $department->id, 'name' => 'Area Manager']);
-    $rep->update(['manager_id' => $manager->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $rep->update(['org_unit_id' => $unit->id, 'manager_id' => $manager->id]);
     $manager->assignRole(RoleEnum::AreaSalesManager->value);
     paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
 

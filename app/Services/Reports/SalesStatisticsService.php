@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\PrincipalScopeService;
+use App\Services\ScopeResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -37,13 +38,13 @@ class SalesStatisticsService
     {
         if ($managerId) {
             $manager = User::query()->find($managerId);
-            $userIds = [$managerId, ...($manager?->subordinateUserIds() ?? [])];
+            $userIds = $manager === null ? [$managerId] : ScopeResolver::bookUserIds($manager);
 
             return $this->build(
                 filters: $filters,
                 userIds: $userIds,
                 managerName: $manager?->name,
-                breakdownIds: $manager?->subordinateUserIds() ?? [],
+                breakdownIds: ScopeResolver::teamUserIds($manager),
             );
         }
 

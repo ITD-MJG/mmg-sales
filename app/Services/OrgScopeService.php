@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\OrgUnit;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The single answer to "which user ids can this user see".
@@ -126,5 +127,52 @@ class OrgScopeService
         }
 
         return $kept;
+    }
+
+    /**
+     * Does this user lead an active unit that actually holds active people?
+     *
+     * Leading an empty, freshly created unit does not make someone a manager yet —
+     * otherwise their own target row would vanish on save.
+     */
+    public static function leadsTeam(User $user): bool
+    {
+        return self::teamUnits($user)->exists();
+    }
+
+    /**
+     * Of these users, the ones who lead no team: the leaves a manager's number sums.
+     *
+     * @param  array<int, int>  $userIds
+     * @return list<int>
+     */
+    public static function leafUserIds(array $userIds): array
+    {
+        return self::onlyLeaves(User::query()->whereIn('id', $userIds))->pluck('id')->all();
+    }
+
+    /**
+     * Narrow a user query to the ones who lead no team.
+     */
+    public static function onlyLeaves(Builder $query): Builder
+    {
+        return $query->whereDoesntHave(
+            'ledOrgUnit',
+            fn (Builder $unit): Builder => self::scopeToActiveTeam($unit),
+        );
+    }
+
+    private static function teamUnits(User $user): Builder
+    {
+        return OrgUnit::query()
+            ->where('leader_user_id', $user->getKey())
+            ->where('is_active', true)
+            ->whereHas('users', fn (Builder $query) => $query->where('is_active', true));
+    }
+
+    private static function scopeToActiveTeam(Builder $query): Builder
+    {
+        return $query->where('is_active', true)
+            ->whereHas('users', fn (Builder $inner) => $inner->where('is_active', true));
     }
 }
