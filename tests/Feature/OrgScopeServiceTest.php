@@ -13,12 +13,11 @@ beforeEach(function () {
     $this->seed(RolesAndPermissionsSeeder::class);
 });
 
-function scopedUser(string $name, ?OrgUnit $unit = null, bool $active = true, ?User $manager = null): User
+function scopedUser(string $name, ?OrgUnit $unit = null, bool $active = true): User
 {
     return User::factory()->create([
         'name' => $name,
         'org_unit_id' => $unit?->id,
-        'manager_id' => $manager?->id,
         'is_active' => $active,
     ]);
 }
@@ -135,19 +134,6 @@ it('inherits the nearest ancestor territory for an untagged child unit', functio
     $rep = scopedUser('Rep', $child);
 
     expect(idsOf(OrgScopeService::scopeUserIds($viewer)))->toBe(idsOf([$viewer->id, $rep->id]));
-});
-
-it('keeps the viewer even when their own unit is outside its territories', function () {
-    $barat = Territory::factory()->create(['name' => 'Barat']);
-    $timur = Territory::factory()->create(['name' => 'Timur']);
-
-    $unit = OrgUnit::factory()->create();
-    $unit->territories()->sync([$barat->id]);
-
-    $viewer = leaderOf('RSM', $unit);
-    $viewer->forceFill(['territory_id' => $timur->id])->save();
-
-    expect(OrgScopeService::scopeUserIds($viewer))->toBe([$viewer->id]);
 });
 
 it('treats a unit with no territory tags as untagged, not company wide', function () {

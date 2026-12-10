@@ -79,7 +79,9 @@ test('invoice metric still excludes orders without a payment', function () {
 
 test('territory groups by the sales reps territory', function () {
     $territory = Territory::factory()->create(['name' => 'West']);
-    $rep = User::factory()->create(['territory_id' => $territory->id]);
+    $unit = OrgUnit::factory()->create();
+    $unit->territories()->sync([$territory->id]);
+    $rep = User::factory()->create(['org_unit_id' => $unit->id]);
     paidOrder($rep, 1000, [['status' => 'partial', 'amount' => 400]]);
 
     $rows = (new SalesRevenueByInvoiceService(
@@ -131,7 +133,8 @@ test('sales supervisor groups by the reps manager when that manager is a sales s
     $manager = User::factory()->create(['department_id' => $department->id]);
     $manager->assignRole(RoleEnum::SalesSupervisorClinicalDiagnostic->value);
 
-    $rep = User::factory()->create(['manager_id' => $manager->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $rep = User::factory()->create(['org_unit_id' => $unit->id]);
     paidOrder($rep, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
         'principal_id' => Principal::factory(),
         'end_customer_id' => Customer::factory(),
@@ -157,7 +160,7 @@ test('sales supervisor groups by the sales user when that user is a sales superv
 
     $supervisor = User::factory()->create(['department_id' => $department->id]);
     $supervisor->assignRole(RoleEnum::SalesSupervisorLifeScience->value);
-    $supervisor->update(['manager_id' => User::factory()->create()->id]);
+    $supervisor->update(['org_unit_id' => OrgUnit::factory()->create()->id]);
 
     paidOrder($supervisor, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
         'principal_id' => Principal::factory(),
@@ -181,7 +184,8 @@ test('sales supervisor groups by the sales user when that user is a sales superv
 test('sales supervisor leaves orders unassigned when the manager is not a sales supervisor', function () {
     $department = Department::factory()->create(['name' => Department::SALES]);
     $manager = User::factory()->create(['department_id' => $department->id]);
-    $rep = User::factory()->create(['manager_id' => $manager->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $rep = User::factory()->create(['org_unit_id' => $unit->id]);
 
     paidOrder($rep, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
         'principal_id' => Principal::factory(),
@@ -362,7 +366,6 @@ test('visibility limits reps to their own invoices and managers to their team', 
     $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
     $rep = User::factory()->create([
         'name' => 'Rep',
-        'manager_id' => $manager->id,
         'org_unit_id' => $unit->id,
         'department_id' => $department->id,
     ]);
@@ -397,7 +400,7 @@ test('area sales managers count as supervisors in the revenue breakdown', functi
     $rep = User::factory()->create(['department_id' => $department->id, 'name' => 'Rep']);
     $manager = User::factory()->create(['department_id' => $department->id, 'name' => 'Area Manager']);
     $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
-    $rep->update(['org_unit_id' => $unit->id, 'manager_id' => $manager->id]);
+    $rep->update(['org_unit_id' => $unit->id]);
     $manager->assignRole(RoleEnum::AreaSalesManager->value);
     paidOrder($rep, 1000, [['status' => 'full', 'amount' => 1000]]);
 

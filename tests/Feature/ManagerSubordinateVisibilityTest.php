@@ -87,12 +87,14 @@ it('shows leads for direct and indirect reports across territories', function ()
     expect(ScopeResolver::teamUserIds($manager))->toContain($subordinate->id, $indirectReport->id);
     $subordinate->assignRole('Sales Representative');
     $indirectReport->assignRole('Sales Representative');
-    $subordinate->update(['territory_id' => $otherTerritory->id]);
-    $indirectReport->update(['territory_id' => $otherTerritory->id]);
 
     $subordinateLead = Lead::factory()->create(['created_by' => $subordinate->id]);
     $indirectLead = Lead::factory()->create(['created_by' => $indirectReport->id]);
-    $unrelatedUser = User::factory()->create(['territory_id' => $otherTerritory->id]);
+
+    // Sits in a unit tagged with the other territory, but leads nothing of ours.
+    $foreignUnit = OrgUnit::factory()->create(['name' => 'Foreign']);
+    $foreignUnit->territories()->sync([$otherTerritory->id]);
+    $unrelatedUser = User::factory()->create(['org_unit_id' => $foreignUnit->id]);
     $unrelatedUser->assignRole('Sales Staff');
     $unrelatedLead = Lead::factory()->create(['created_by' => $unrelatedUser->id]);
 
@@ -106,7 +108,6 @@ it('shows subordinate activities consistently in the list and widgets and allows
     $managerTerritory = Territory::factory()->create();
     $otherTerritory = Territory::factory()->create();
     [$manager, $subordinate] = managerWithTeam($managerTerritory->id);
-    $subordinate->update(['territory_id' => $otherTerritory->id]);
     $lead = Lead::factory()->create(['created_by' => $subordinate->id]);
     $activity = Activity::factory()->forLead($lead)->create(['user_id' => $subordinate->id]);
 

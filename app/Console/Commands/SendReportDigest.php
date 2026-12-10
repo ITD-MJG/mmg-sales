@@ -74,7 +74,6 @@ class SendReportDigest extends Command
         ];
 
         if (in_array($role, ['Regional Sales Manager', 'Area Sales Manager'])) {
-            $filters['territory_id'] = $user->territory_id;
         } elseif (in_array($role, ['Sales Supervisor', 'Sales Staff'])) {
             $filters['user_id'] = $user->id;
         }

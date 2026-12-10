@@ -6,6 +6,7 @@ use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrgUnit;
 use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
@@ -53,8 +54,13 @@ it('filters orders by territory through the sales rep', function () {
     $bali = Territory::factory()->create();
     $java = Territory::factory()->create();
 
-    $orderBali = orderWithSales(User::factory()->create(['territory_id' => $bali->id]));
-    $orderJava = orderWithSales(User::factory()->create(['territory_id' => $java->id]));
+    $baliUnit = OrgUnit::factory()->create();
+    $baliUnit->territories()->sync([$bali->id]);
+    $javaUnit = OrgUnit::factory()->create();
+    $javaUnit->territories()->sync([$java->id]);
+
+    $orderBali = orderWithSales(User::factory()->create(['org_unit_id' => $baliUnit->id]));
+    $orderJava = orderWithSales(User::factory()->create(['org_unit_id' => $javaUnit->id]));
 
     livewire(ListOrders::class)
         ->filterTable('territory_id', $bali->id)
@@ -66,8 +72,11 @@ it('filters orders by sales supervisor through the sales rep', function () {
     $supervisor = User::factory()->create();
     $otherSupervisor = User::factory()->create();
 
-    $orderSupervised = orderWithSales(User::factory()->create(['manager_id' => $supervisor->id]));
-    $orderOther = orderWithSales(User::factory()->create(['manager_id' => $otherSupervisor->id]));
+    $supervisedUnit = OrgUnit::factory()->create(['leader_user_id' => $supervisor->id]);
+    $otherUnit = OrgUnit::factory()->create(['leader_user_id' => $otherSupervisor->id]);
+
+    $orderSupervised = orderWithSales(User::factory()->create(['org_unit_id' => $supervisedUnit->id]));
+    $orderOther = orderWithSales(User::factory()->create(['org_unit_id' => $otherUnit->id]));
 
     livewire(ListOrders::class)
         ->filterTable('sales_supervisor_id', $supervisor->id)

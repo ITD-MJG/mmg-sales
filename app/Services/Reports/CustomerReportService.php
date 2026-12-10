@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\DTOs\CustomerReportData;
 use App\DTOs\ReportFilterData;
 use App\Models\Order;
+use App\Services\OrgScopeService;
 use App\Services\PrincipalScopeService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -68,7 +69,7 @@ class CustomerReportService
         // Territory filter: join through users table (leftJoin — not every user has a territory)
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->customerId) {

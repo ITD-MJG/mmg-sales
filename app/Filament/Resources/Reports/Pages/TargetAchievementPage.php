@@ -77,7 +77,9 @@ class TargetAchievementPage extends Page
                                 // reports the sum of their team, so both count.
                                 ->where(fn ($query) => $query
                                     ->whereHas('targets')
-                                    ->orWhereHas('subordinates', fn ($subordinates) => $subordinates->where('is_active', true)))
+                                    ->orWhereHas('ledOrgUnit', fn ($unit) => $unit
+                                        ->where('is_active', true)
+                                        ->whereHas('users', fn ($users) => $users->where('is_active', true))))
                                 ->orderBy('name')
                                 ->pluck('name', 'id'))
                             ->searchable()

@@ -95,8 +95,8 @@
     <div class="stats">
       <div class="stat"><b>{{ $units->count() }}</b><span>Units</span></div>
       <div class="stat"><b>{{ $scopes->count() }}</b><span>Active users</span></div>
-      <div class="stat {{ $drift === 0 ? 'good' : 'bad' }}">
-        <b>{{ $drift }}</b><span>Scope drift</span>
+      <div class="stat good">
+        <b>{{ $scopes->count() }}</b><span>Scopes resolved</span>
       </div>
     </div>
   </header>
@@ -132,32 +132,22 @@
       <tr>
         <th>User</th>
         <th>Unit</th>
-        <th class="num">Before</th>
-        <th class="num">After</th>
-        <th>Diff</th>
+        <th class="num">Visible users</th>
       </tr>
     </thead>
     <tbody>
       @foreach ($scopes as $row)
-        <tr class="{{ $row['same'] ? '' : 'diff' }}">
+        <tr>
           <td>#{{ $row['user']->id }} {{ $row['user']->name }}</td>
           <td class="meta">{{ $row['user']->orgUnit?->name ?? '—' }}</td>
-          <td class="num">{{ $row['before'] === null ? 'all' : count($row['before']) }}</td>
           <td class="num">{{ $row['after'] === null ? 'all' : count($row['after']) }}</td>
-          <td>
-            @if ($row['same'])
-              <span class="pill done">same</span>
-            @else
-              <span class="pill bad">changes</span>
-            @endif
-          </td>
         </tr>
       @endforeach
     </tbody>
   </table>
 
   <footer>
-    <code>org:visualize</code> · before = <code>SalesScopeService::ownBookUserIds()</code> ·
+    <code>org:visualize</code> · scope = <code>OrgScopeService::scopeUserIds()</code> ·
     after = <code>OrgScopeService::scopeUserIds()</code>
   </footer>
 </main>

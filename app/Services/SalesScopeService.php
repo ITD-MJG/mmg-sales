@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Role;
 use App\Models\Department;
 use App\Models\User;
 
@@ -26,30 +25,5 @@ class SalesScopeService
         }
 
         return ScopeResolver::bookUserIds($user);
-    }
-
-    /**
-     * The viewer plus the reps they carry: the area for a territory role, the
-     * reporting line for anyone else, and only themselves for own-record roles.
-     *
-     * @return list<int>
-     */
-    public static function ownBookUserIds(User $user): array
-    {
-        if ($user->hasAnyRole(Role::names(Role::ownRecordsOnly()))) {
-            return [$user->id];
-        }
-
-        if ($user->hasAnyRole(Role::names(Role::territoryScoped())) && $user->territory_id) {
-            return User::active()
-                ->where('territory_id', $user->territory_id)
-                ->pluck('id')
-                ->toArray();
-        }
-
-        return array_values(array_unique([
-            $user->id,
-            ...$user->subordinateUserIds(),
-        ]));
     }
 }

@@ -4,10 +4,12 @@ namespace Tests\Unit;
 
 use App\Models\Activity;
 use App\Models\Customer;
+use App\Models\OrgUnit;
 use App\Models\User;
 use App\Services\ActivityScopeService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role as PermissionRole;
 use Tests\TestCase;
 
 class ActivityScopeServiceTest extends TestCase
@@ -26,7 +28,8 @@ class ActivityScopeServiceTest extends TestCase
     public function test_sales_representative_can_only_see_their_own_activities()
     {
         $sr = User::factory()->create();
-        $sr->assignRole('SalesRepresentative');
+        PermissionRole::findOrCreate('Sales Representative');
+        $sr->assignRole('Sales Representative');
         $otherUser = User::factory()->create();
 
         $srActivity = Activity::factory()->create(['user_id' => $sr->id]);
@@ -41,10 +44,15 @@ class ActivityScopeServiceTest extends TestCase
     public function test_manager_can_see_their_own_and_subordinates_activities()
     {
         $manager = User::factory()->create();
-        $manager->assignRole('AreaSalesManager');
+        $manager->assignRole('Area Sales Manager');
+        $subordinate = User::factory()->create();
 
-        $subordinate = User::factory()->create(['manager_id' => $manager->id]);
-        $grandSubordinate = User::factory()->create(['manager_id' => $subordinate->id]);
+        $root = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+        $child = OrgUnit::factory()->create(['parent_id' => $root->id, 'leader_user_id' => $subordinate->id]);
+        $subordinate->update(['org_unit_id' => $child->id]);
+        $grandSubordinate = User::factory()->create([
+            'org_unit_id' => OrgUnit::factory()->create(['parent_id' => $child->id])->id,
+        ]);
         $otherUser = User::factory()->create();
 
         $managerActivity = Activity::factory()->create(['user_id' => $manager->id]);
@@ -60,10 +68,10 @@ class ActivityScopeServiceTest extends TestCase
         $this->assertFalse($results->contains($otherActivity));
     }
 
-    public function test_head_can_see_all_activities()
+    public function test_super_admin_can_see_all_activities()
     {
         $head = User::factory()->create();
-        $head->assignRole('Head');
+        $head->assignRole('Super Admin');
         $sr = User::factory()->create();
 
         $activity = Activity::factory()->create(['user_id' => $sr->id]);

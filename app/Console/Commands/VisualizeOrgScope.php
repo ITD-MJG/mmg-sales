@@ -6,7 +6,6 @@ use App\Filament\Resources\OrgUnits\OrgUnitResource;
 use App\Models\OrgUnit;
 use App\Models\User;
 use App\Services\OrgScopeService;
-use App\Services\SalesScopeService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -95,15 +94,15 @@ class VisualizeOrgScope extends Command
                 'key' => '5',
                 'title' => 'Retire the old edges',
                 'detail' => Schema::hasColumn('users', 'manager_id')
-                    ? 'users.manager_id and users.territory_id still drive legacy scope.'
-                    : 'users.manager_id dropped; the tree is the only hierarchy.',
+                    ? 'users.manager_id and users.territory_id are still on the table.'
+                    : 'No legacy columns left; the tree is the only hierarchy.',
                 'status' => Schema::hasColumn('users', 'manager_id') ? 'open' : 'done',
             ],
         ];
     }
 
     /**
-     * @return Collection<int, array{user: User, before: list<int>|null, after: list<int>|null, same: bool}>
+     * @return Collection<int, array{user: User, after: list<int>|null}>
      */
     private function scopes(): Collection
     {
@@ -113,18 +112,11 @@ class VisualizeOrgScope extends Command
             ->orderBy('id')
             ->get()
             ->map(function (User $user): array {
-                $before = $user->hasGlobalVisibility() ? null : SalesScopeService::ownBookUserIds($user);
                 $after = OrgScopeService::scopeUserIds($user);
-
-                if ($before !== null) {
-                    sort($before);
-                }
 
                 return [
                     'user' => $user,
-                    'before' => $before,
                     'after' => $after,
-                    'same' => $before === $after,
                 ];
             });
     }
@@ -132,19 +124,17 @@ class VisualizeOrgScope extends Command
     /**
      * @param  Collection<int, OrgUnit>  $units
      * @param  list<array{key: string, title: string, detail: string, status: string}>  $phases
-     * @param  Collection<int, array{user: User, before: list<int>|null, after: list<int>|null, same: bool}>  $scopes
+     * @param  Collection<int, array{user: User, after: list<int>|null}>  $scopes
      */
     private function render(Collection $units, array $phases, Collection $scopes): string
     {
         $byParent = $units->groupBy(fn (OrgUnit $unit) => $unit->parent_id ?? 0);
-        $drift = $scopes->where('same', false)->count();
 
         return view('org-visualizer', [
             'units' => $units,
             'byParent' => $byParent,
             'phases' => $phases,
             'scopes' => $scopes,
-            'drift' => $drift,
             'database' => config('database.connections.'.config('database.default').'.database'),
             'generatedAt' => now()->format('d M Y H:i'),
         ])->render();

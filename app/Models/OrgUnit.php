@@ -101,6 +101,42 @@ class OrgUnit extends Model
     }
 
     /**
+     * Effective territory tags for every unit, inherited from the nearest tagged ancestor.
+     *
+     * One query, because the alternative is a parent walk per row in every report.
+     *
+     * @return array<int, list<int>> unit id => territory ids
+     */
+    public static function effectiveTerritoryMap(): array
+    {
+        $units = self::query()->with('territories:id')->get(['id', 'parent_id']);
+
+        $own = [];
+        $parent = [];
+
+        foreach ($units as $unit) {
+            $own[$unit->id] = array_map('intval', $unit->territories->modelKeys());
+            $parent[$unit->id] = $unit->parent_id;
+        }
+
+        $resolve = function (int $id) use (&$resolve, $own, $parent): array {
+            if ($own[$id] !== [] || $parent[$id] === null) {
+                return $own[$id];
+            }
+
+            return $resolve($parent[$id]);
+        };
+
+        $map = [];
+
+        foreach (array_keys($own) as $id) {
+            $map[$id] = $resolve($id);
+        }
+
+        return $map;
+    }
+
+    /**
      * Territory ids a child unit may not hold: anything outside its parent's tags.
      *
      * An untagged parent inherits its own parent's tags, so the walk climbs until it

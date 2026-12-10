@@ -70,9 +70,7 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'department_id',
         'position_id',
-        'territory_id',
         'org_unit_id',
-        'manager_id',
         'sales_target',
         'target_metadata',
         'code',
@@ -123,11 +121,6 @@ class User extends Authenticatable implements FilamentUser
         return $this->belongsTo(Position::class);
     }
 
-    public function territory(): BelongsTo
-    {
-        return $this->belongsTo(Territory::class);
-    }
-
     public function orgUnit(): BelongsTo
     {
         return $this->belongsTo(OrgUnit::class);
@@ -140,36 +133,6 @@ class User extends Authenticatable implements FilamentUser
     public function ledOrgUnit(): HasOne
     {
         return $this->hasOne(OrgUnit::class, 'leader_user_id');
-    }
-
-    public function manager(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'manager_id');
-    }
-
-    public function subordinates(): HasMany
-    {
-        return $this->hasMany(User::class, 'manager_id');
-    }
-
-    /** @return list<int> */
-    public function subordinateUserIds(): array
-    {
-        $ids = [];
-        $pending = [$this->id];
-
-        while ($pending !== []) {
-            $managerId = array_pop($pending);
-
-            foreach (User::active()->where('manager_id', $managerId)->pluck('id') as $id) {
-                if (! in_array($id, $ids, true)) {
-                    $ids[] = $id;
-                    $pending[] = $id;
-                }
-            }
-        }
-
-        return $ids;
     }
 
     public function activities(): HasMany
@@ -261,21 +224,6 @@ class User extends Authenticatable implements FilamentUser
     public function hasGlobalVisibility(): bool
     {
         return $this->isSuperAdmin() || $this->isManagementDirector();
-    }
-
-    /**
-     * Whether this territory-scoped manager (RSM/ASM) with a territory may act
-     * on records owned by the given user. Managers without a territory fall
-     * back to relationship-based checks only.
-     */
-    public function managesTerritoryOf(?User $owner): bool
-    {
-        if (! $owner || ! $this->territory_id) {
-            return false;
-        }
-
-        return $this->hasAnyRole(Role::names(Role::territoryScoped()))
-            && $owner->territory_id === $this->territory_id;
     }
 
     /**

@@ -62,16 +62,28 @@ class OrgScopeService
     }
 
     /**
-     * Active users in the given units.
+     * Users whose unit belongs to a territory, following inherited tags.
      *
-     * With `$territoryIds`, a unit counts only if its effective territories — its own,
-     * or the nearest ancestor's when it has none — intersect them. Inheritance is what
-     * lets a leader create a child unit without re-tagging the same territory.
-     *
-     * @param  array<int, int>  $unitIds
-     * @param  array<int, int>  $territoryIds
      * @return list<int>
      */
+    public static function userIdsInTerritory(int $territoryId): array
+    {
+        $unitIds = array_keys(array_filter(
+            OrgUnit::effectiveTerritoryMap(),
+            fn (array $territoryIds): bool => in_array($territoryId, $territoryIds, true),
+        ));
+
+        if ($unitIds === []) {
+            return [];
+        }
+
+        return User::query()
+            ->whereIn('org_unit_id', $unitIds)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
     private static function idsInUnits(array $unitIds, array $territoryIds = []): array
     {
         $query = User::query()->active()->whereIn('org_unit_id', $unitIds);

@@ -38,7 +38,7 @@ it('shows own and reporting-line targets but hides unrelated targets', function 
     $managerPosition = Position::factory()->create(['name' => 'Sales Manager']);
     $repPosition = Position::factory()->create(['name' => 'Sales Representative', 'parent_id' => $managerPosition->id]);
 
-    $manager = User::factory()->create(['position_id' => $managerPosition->id, 'territory_id' => $territory->id]);
+    $manager = User::factory()->create(['position_id' => $managerPosition->id]);
     $manager->assignRole('Sales Manager');
     $unit = OrgUnit::factory()->create([
         'name' => 'Sales Team',

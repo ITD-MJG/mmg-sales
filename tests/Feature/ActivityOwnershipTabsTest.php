@@ -56,7 +56,7 @@ test('users without a team only receive the My tab', function (): void {
 
 test('My Activities shows only activities the user created while My Team Activities shows their subordinates', function (): void {
     $territory = Territory::factory()->create();
-    $manager = User::factory()->create(['territory_id' => $territory->id]);
+    $manager = User::factory()->create();
     $manager->assignRole('Area Sales Manager');
     $manager->department()->associate(Department::factory()->create(['name' => 'Sales']));
     $manager->save();

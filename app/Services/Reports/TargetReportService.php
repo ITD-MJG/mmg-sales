@@ -160,7 +160,7 @@ class TargetReportService
             ->when($filters->customerId, fn (Builder $q) => $q->where('end_customer_id', $filters->customerId))
             ->when($filters->territoryId, fn (Builder $q) => $q
                 ->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId));
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId)));
 
         return $this->monthlyTotals(
             PrincipalScopeService::applyToOrders($query, $filters->principalIds),

@@ -3,9 +3,9 @@
 namespace App\Imports;
 
 use App\Models\Department;
+use App\Models\OrgUnit;
 use App\Models\Position;
 use App\Models\Role;
-use App\Models\Territory;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -27,7 +27,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'name' => $row['nama'],
                 'email' => $row['email'] ?? null,
                 'position_id' => $this->resolvePositionId($row['jabatan'] ?? null, $departmentId),
-                'territory_id' => $this->resolveTerritoryId($row['area'] ?? null),
+                'org_unit_id' => $this->resolveOrgUnitId($row['area'] ?? null),
                 'department_id' => $departmentId,
                 'is_active' => true,
             ]);
@@ -67,21 +67,13 @@ class UsersImport implements ToCollection, WithHeadingRow
         return $position->id;
     }
 
-    private function resolveTerritoryId(mixed $value): ?int
+    private function resolveOrgUnitId(?string $name): ?int
     {
-        if (empty($value)) {
+        if (blank($name)) {
             return null;
         }
 
-        $value = $this->normalizeString($value);
-
-        if (is_numeric($value)) {
-            return (int) $value;
-        }
-
-        $territory = Territory::whereRaw('REPLACE(LOWER(name), ".", "") = ?', [$value])->first();
-
-        return $territory?->id;
+        return OrgUnit::query()->where('name', $name)->value('id');
     }
 
     private function resolveDepartmentId(mixed $value): ?int

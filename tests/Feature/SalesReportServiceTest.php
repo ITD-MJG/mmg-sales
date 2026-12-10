@@ -5,6 +5,7 @@ use App\Models\Customer;
 use App\Models\CustomerGroup;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrgUnit;
 use App\Models\PaymentStatus;
 use App\Models\Principal;
 use App\Models\User;
@@ -17,6 +18,14 @@ function createTerritory(string $name = 'Test Territory'): object
     $id = DB::table('territories')->insertGetId(['name' => $name, 'created_at' => now(), 'updated_at' => now()]);
 
     return (object) ['id' => $id, 'name' => $name];
+}
+
+function userInTerritory(int $territoryId, array $attributes = []): User
+{
+    $unit = OrgUnit::factory()->create();
+    $unit->territories()->sync([$territoryId]);
+
+    return User::factory()->create(['org_unit_id' => $unit->id, ...$attributes]);
 }
 
 function makeFilters(array $overrides = []): ReportFilterData
@@ -33,7 +42,7 @@ it('returns revenue by principal from order_items', function () {
 
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
     $territory = createTerritory();
-    $user = User::factory()->create(['territory_id' => $territory->id]);
+    $user = userInTerritory($territory->id);
 
     $order1 = Order::factory()->create([
         'created_by' => $user->id,
@@ -71,7 +80,7 @@ it('returns revenue by principal from order_items', function () {
 
 it('returns PO by sales rep from orders', function () {
     $territory = createTerritory();
-    $user = User::factory()->create(['territory_id' => $territory->id]);
+    $user = userInTerritory($territory->id);
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
 
     $order = Order::factory()->create([
@@ -97,7 +106,7 @@ it('returns PO by sales rep from orders', function () {
 
 it('returns revenue by territory from order_items', function () {
     $territory = createTerritory('Jakarta');
-    $user = User::factory()->create(['territory_id' => $territory->id]);
+    $user = userInTerritory($territory->id);
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
 
     $order = Order::factory()->create([
@@ -124,7 +133,7 @@ it('returns revenue by customer group from order_items', function () {
     $group = CustomerGroup::factory()->create(['name' => 'Hospital']);
     $customer = Customer::factory()->create(['customer_group_id' => $group->id, 'type' => 'hospital_clinic']);
     $territory = createTerritory();
-    $user = User::factory()->create(['territory_id' => $territory->id]);
+    $user = userInTerritory($territory->id);
 
     $order = Order::factory()->create([
         'created_by' => $user->id,
@@ -147,7 +156,7 @@ it('returns revenue by customer group from order_items', function () {
 
 it('calculates totalGrossSales from order_items subtotal', function () {
     $territory = createTerritory();
-    $user = User::factory()->create(['territory_id' => $territory->id]);
+    $user = userInTerritory($territory->id);
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
 
     $order = Order::factory()->create([
@@ -169,7 +178,7 @@ it('calculates totalGrossSales from order_items subtotal', function () {
 
 it('excludes orders outside date range', function () {
     $territory = createTerritory();
-    $user = User::factory()->create(['territory_id' => $territory->id]);
+    $user = userInTerritory($territory->id);
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
 
     $orderInRange = Order::factory()->create([
@@ -222,8 +231,8 @@ it('ignores the user id filter when totalling net sales', function () {
 it('scopes the territory filter by the order sales rep, not by its creator', function () {
     $bandung = createTerritory('Bandung');
     $jakarta = createTerritory('Jakarta');
-    $rep = User::factory()->create(['territory_id' => $jakarta->id]);
-    $importer = User::factory()->create(['territory_id' => $bandung->id]);
+    $rep = userInTerritory($jakarta->id);
+    $importer = userInTerritory($bandung->id);
 
     Order::factory()->create([
         'sales_id' => $rep->id,
@@ -240,7 +249,7 @@ it('scopes the territory filter by the order sales rep, not by its creator', fun
 
 it('splits revenue by sales rep into PO and invoice amounts', function (): void {
     $territory = createTerritory();
-    $rep = User::factory()->create(['territory_id' => $territory->id]);
+    $rep = userInTerritory($territory->id);
     $start = Carbon::now()->startOfMonth();
 
     Order::factory()->create([

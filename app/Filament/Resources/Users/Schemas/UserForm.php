@@ -42,22 +42,13 @@ class UserForm
                             ->default(null)
                             ->preload()
                             ->searchable(),
-                        Select::make('territory_id')
-                            ->relationship('territory', 'name')
+                        Select::make('org_unit_id')
+                            ->label('Org unit')
+                            ->relationship('orgUnit', 'name')
                             ->default(null)
                             ->preload()
-                            ->searchable(),
-                        Select::make('manager_id')
-                            ->relationship('manager', 'name', function ($query) {
-                                $query->whereHas('roles', function ($q) {
-                                    $q->where('name', 'like', '%Supervisor%')
-                                        ->orWhere('name', 'like', '%Manager%')
-                                        ->orWhere('name', 'like', '%Director%');
-                                });
-                            })
-                            ->default(null)
-                            ->preload()
-                            ->searchable(),
+                            ->searchable()
+                            ->helperText('The unit this person sits in. What they can see comes from the unit they lead.'),
 
                         // Department-filtered role assignment
                         Select::make('roles')

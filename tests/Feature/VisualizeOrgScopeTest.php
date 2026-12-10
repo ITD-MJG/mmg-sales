@@ -34,21 +34,6 @@ it('writes the tree and the phases to one page', function () {
         ->toContain('Scope per user');
 });
 
-it('marks drift when the tree and the reporting line disagree', function () {
-    $manager = User::factory()->create(['name' => 'Orphan manager']);
-    User::factory()->create(['name' => 'Rep', 'manager_id' => $manager->id]);
-
-    $out = storage_path('app/test-org-visualizer.html');
-
-    $this->artisan('org:visualize', ['--out' => $out])->assertSuccessful();
-
-    $html = file_get_contents($out);
-
-    expect($html)->toContain('Orphan manager')
-        ->and($html)->toContain('changes')
-        ->and($html)->toContain('pill bad');
-});
-
 it('says so when there is no tree yet', function () {
     $out = storage_path('app/test-org-visualizer.html');
 

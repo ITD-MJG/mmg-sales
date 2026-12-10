@@ -6,6 +6,7 @@ use App\Filament\Resources\Targets\Pages\ManageTargets;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Target;
 use App\Models\User;
+use App\Services\OrgScopeService;
 use App\Services\TargetScopeService;
 use Carbon\Carbon;
 use Filament\Actions\BulkActionGroup;
@@ -166,7 +167,7 @@ class TargetResource extends Resource
         $visible = self::visibleUserIds();
 
         return $query
-            ->whereDoesntHave('subordinates', fn (Builder $subordinates) => $subordinates->where('is_active', true))
+            ->where(fn (Builder $leaf) => OrgScopeService::onlyLeaves($leaf))
             ->when($visible !== null, fn (Builder $scoped) => $scoped->whereIn('id', $visible));
     }
 
