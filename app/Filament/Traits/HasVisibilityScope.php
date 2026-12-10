@@ -3,7 +3,7 @@
 namespace App\Filament\Traits;
 
 use App\Models\User;
-use App\Services\SalesScopeService;
+use App\Services\ScopeResolver;
 use Illuminate\Database\Eloquent\Builder;
 
 trait HasVisibilityScope
@@ -94,11 +94,7 @@ trait HasVisibilityScope
     {
         $user ??= auth()->user();
 
-        if (! $user || $user->hasGlobalVisibility()) {
-            return null;
-        }
-
-        return SalesScopeService::ownBookUserIds($user);
+        return ScopeResolver::visibleUserIds($user);
     }
 
     /**

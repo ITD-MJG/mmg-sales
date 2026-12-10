@@ -25,7 +25,7 @@ class SalesScopeService
             return null;
         }
 
-        return self::ownBookUserIds($user);
+        return ScopeResolver::bookUserIds($user);
     }
 
     /**
