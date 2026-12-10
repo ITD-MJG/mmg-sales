@@ -99,4 +99,45 @@ class OrgUnit extends Model
 
         return $ids;
     }
+
+    /**
+     * Territory ids a child unit may not hold: anything outside its parent's tags.
+     *
+     * An untagged parent inherits its own parent's tags, so the walk climbs until it
+     * finds a tag or runs out of ancestors. An untagged root constrains nothing.
+     *
+     * @param  array<int, int|string>  $territoryIds
+     * @return list<int> the offending ids
+     */
+    public static function territoriesOutsideParent(?int $parentId, array $territoryIds): array
+    {
+        $territoryIds = array_values(array_unique(array_map('intval', $territoryIds)));
+
+        if ($parentId === null || $territoryIds === []) {
+            return [];
+        }
+
+        $allowed = [];
+
+        foreach (self::query()->whereKey($parentId)->with('territories:id')->get() as $parent) {
+            $allowed = $parent->territories->modelKeys();
+            $current = $parent;
+
+            while ($allowed === [] && $current->parent_id !== null) {
+                $current = self::query()->with('territories:id')->find($current->parent_id);
+
+                if ($current === null) {
+                    break;
+                }
+
+                $allowed = $current->territories->modelKeys();
+            }
+        }
+
+        if ($allowed === []) {
+            return [];
+        }
+
+        return array_values(array_diff($territoryIds, $allowed));
+    }
 }
