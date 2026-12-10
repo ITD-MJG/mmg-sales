@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\OrgUnit;
+use App\Models\User;
+
+/**
+ * The single answer to "which user ids can this user see".
+ *
+ * Resolves the team the viewer leads: that unit plus every unit beneath it, narrowed
+ * by its territory tags when it has any. `null` means no filter at all.
+ *
+ * The unit you *lead*, never the unit you sit in — a rep belongs to their manager's
+ * unit, and granting that subtree to them would hand a rep their whole team.
+ *
+ * Every resource contract (record ownership, lead creator/collaborator, dashboard,
+ * targets) consumes this set, so territory is never re-applied to records: no
+ * business table carries a territory column.
+ */
+class OrgScopeService
+{
+    /**
+     * @return list<int>|null null when the viewer sees the whole company
+     */
+    public static function scopeUserIds(?User $viewer): ?array
+    {
+        if ($viewer === null) {
+            return null;
+        }
+
+        // Safety net until phase 5 retires the role-based global viewers: the
+        // hierarchy must never *reduce* what a Super Admin or Director can see.
+        if ($viewer->hasGlobalVisibility()) {
+            return null;
+        }
+
+        $unit = $viewer->ledOrgUnit;
+
+        if ($unit === null || ! $unit->is_active) {
+            return [$viewer->id];
+        }
+
+        if ($unit->see_all) {
+            return null;
+        }
+
+        $unitIds = $unit->getAllDescendantIds();
+        $territoryIds = $unit->territories->pluck('id')->all();
+
+        $ids = $territoryIds === []
+            ? self::idsInUnits($unitIds)
+            : self::idsInUnits($unitIds, $territoryIds);
+
+        $ids[] = $viewer->id;
+
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * Active users in the given units.
+     *
+     * With `$territoryIds`, a unit counts only if its effective territories — its own,
+     * or the nearest ancestor's when it has none — intersect them. Inheritance is what
+     * lets a leader create a child unit without re-tagging the same territory.
+     *
+     * @param  array<int, int>  $unitIds
+     * @param  array<int, int>  $territoryIds
+     * @return list<int>
+     */
+    private static function idsInUnits(array $unitIds, array $territoryIds = []): array
+    {
+        $query = User::query()->active()->whereIn('org_unit_id', $unitIds);
+
+        if ($territoryIds === []) {
+            return $query->pluck('id')->all();
+        }
+
+        $keptUnits = self::unitsMatchingTerritories($unitIds, $territoryIds);
+
+        if ($keptUnits === []) {
+            return [];
+        }
+
+        return $query->whereIn('org_unit_id', $keptUnits)->pluck('id')->all();
+    }
+
+    /**
+     * @param  array<int, int>  $unitIds
+     * @param  array<int, int>  $territoryIds
+     * @return list<int>
+     */
+    private static function unitsMatchingTerritories(array $unitIds, array $territoryIds): array
+    {
+        $units = OrgUnit::query()
+            ->with('territories:id')
+            ->whereIn('id', $unitIds)
+            ->get()
+            ->keyBy('id');
+
+        $kept = [];
+
+        foreach ($unitIds as $unitId) {
+            $unit = $units->get($unitId);
+
+            if ($unit === null) {
+                continue;
+            }
+
+            $inherited = $unit->territories->pluck('id')->all();
+            $current = $unit;
+
+            // Walk up, but never past the viewed subtree's root: the viewer's own
+            // territories are the boundary.
+            while ($inherited === [] && $current->parent_id !== null && isset($units[$current->parent_id])) {
+                $current = $units[$current->parent_id];
+                $inherited = $current->territories->pluck('id')->all();
+            }
+
+            if (array_intersect($inherited, $territoryIds) !== []) {
+                $kept[] = $unitId;
+            }
+        }
+
+        return $kept;
+    }
+}

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
@@ -130,6 +131,15 @@ class User extends Authenticatable implements FilamentUser
     public function orgUnit(): BelongsTo
     {
         return $this->belongsTo(OrgUnit::class);
+    }
+
+    /**
+     * The unit this user leads. Scope is granted by the team you run, not by the
+     * team you sit in — otherwise every rep would see their unit mates.
+     */
+    public function ledOrgUnit(): HasOne
+    {
+        return $this->hasOne(OrgUnit::class, 'leader_user_id');
     }
 
     public function manager(): BelongsTo
