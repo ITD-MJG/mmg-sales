@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Activities\Tables;
 
+use App\Filament\Resources\Leads\LeadResource;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Models\Activity;
@@ -113,7 +114,11 @@ class ActivitiesTable
                 TextColumn::make('lead.lead_code')
                     ->label('Lead Code')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->url(fn (Activity $record): ?string => $record->lead
+                        ? LeadResource::getUrl('view', ['record' => $record->lead])
+                        : null)
+                    ->openUrlInNewTab(),
 
                 TextColumn::make('performed_at')
                     ->label('Date')
