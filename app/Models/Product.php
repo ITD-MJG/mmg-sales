@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\ResourceCodeGenerator;
 use App\Traits\HasCode;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Product extends Model
 {
-    use HasCode, HasFactory, LogsActivity, SoftDeletes;
+    use HasCode, HasFactory, HasUuid, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions
     {

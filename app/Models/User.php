@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Traits\HasCode;
+use App\Traits\HasUuid;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -23,7 +24,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasCode, HasFactory, LogsActivity, Notifiable;
+    use HasCode, HasFactory, HasUuid, LogsActivity, Notifiable;
 
     use HasRoles {
         hasPermissionTo as protected hasPermissionToViaRoles;

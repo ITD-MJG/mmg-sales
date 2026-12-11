@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasCode;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Contact extends Model
 {
-    use HasCode, HasFactory, LogsActivity, SoftDeletes;
+    use HasCode, HasFactory, HasUuid, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions
     {
