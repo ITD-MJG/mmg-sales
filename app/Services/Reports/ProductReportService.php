@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\DTOs\ProductReportData;
 use App\DTOs\ReportFilterData;
 use App\Models\Order;
+use App\Services\OrgScopeService;
 use App\Services\PrincipalScopeService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -86,7 +87,7 @@ class ProductReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->segmentId) {
@@ -123,7 +124,7 @@ class ProductReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->segmentId) {
@@ -159,7 +160,7 @@ class ProductReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->segmentId) {
@@ -199,7 +200,7 @@ class ProductReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         $query->join('customers', 'orders.end_customer_id', '=', 'customers.id');
@@ -229,7 +230,7 @@ class ProductReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->segmentId) {
@@ -267,7 +268,7 @@ class ProductReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->segmentId) {

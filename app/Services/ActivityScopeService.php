@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Role;
 use App\Models\Activity;
 use App\Models\Lead;
 use App\Models\User;
@@ -22,14 +21,12 @@ class ActivityScopeService
         if ($user->hasGlobalVisibility()) {
             return $query;
         }
-        $subordinateIds = $user->hasAnyRole(Role::names(Role::territoryScoped())) && $user->territory_id
-            ? User::active()->where('territory_id', $user->territory_id)->pluck('id')
-            : $this->getAllSubordinateIds($user);
+        $visibleUserIds = collect(ScopeResolver::bookUserIds($user));
         $collaboratorOpportunityIds = $this->getCollaboratorOpportunityIds($user);
         $collaboratorLeadIds = $this->getCollaboratorLeadIds($user);
 
-        return $query->where(function ($q) use ($subordinateIds, $collaboratorOpportunityIds, $collaboratorLeadIds, $user) {
-            $q->whereIn('user_id', $subordinateIds->push($user->id));
+        return $query->where(function ($q) use ($visibleUserIds, $collaboratorOpportunityIds, $collaboratorLeadIds) {
+            $q->whereIn('user_id', $visibleUserIds);
 
             // An activity belongs to exactly one of a lead or an opportunity,
             // and both carry a collaborator pivot. Matching only the opportunity
@@ -81,25 +78,11 @@ class ActivityScopeService
     }
 
     /**
-     * Get all subordinate IDs recursively for a given user.
+     * Everyone below the user, never the user: "my team" for the leaderboard.
      */
     public function getAllSubordinateIds(User $user): Collection
     {
-        if ($user->hasGlobalVisibility()) {
-            return User::active()->pluck('id');
-        }
-
-        $subordinateIds = collect();
-        $pending = collect([$user->id]);
-
-        while ($pending->isNotEmpty()) {
-            $managerId = $pending->pop();
-            $reportIds = User::active()->where('manager_id', $managerId)->pluck('id');
-            $subordinateIds = $subordinateIds->merge($reportIds);
-            $pending = $pending->merge($reportIds);
-        }
-
-        return $subordinateIds->unique()->values();
+        return collect(ScopeResolver::teamUserIds($user));
     }
 
     /**

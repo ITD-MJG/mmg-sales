@@ -8,6 +8,7 @@ use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Order;
+use App\Models\OrgUnit;
 use App\Models\Target;
 use App\Models\Territory;
 use App\Models\User;
@@ -166,10 +167,13 @@ it('counts a decided lead in the win rate', function () {
 it('sums the visible team into the organisation KPI row', function () {
     $territory = Territory::factory()->create();
 
-    $manager = User::factory()->create(['territory_id' => $territory->id]);
+    $manager = User::factory()->create();
     $manager->assignRole('Area Sales Manager');
 
-    $teamMate = User::factory()->create(['territory_id' => $territory->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $unit->territories()->sync([$territory->id]);
+
+    $teamMate = User::factory()->create(['org_unit_id' => $unit->id]);
     $teamMate->assignRole('Sales Staff');
 
     Order::factory()->create(['sales_id' => $teamMate->id, 'order_date' => '2026-06-10', 'total_amount' => 700]);
@@ -178,7 +182,7 @@ it('sums the visible team into the organisation KPI row', function () {
     actingAs($manager);
     $stats = kpiStats(OrganizationKpiWidget::class);
 
-    // Only the territory's own order counts, so the outsider's 5000 stays out.
+    // Only the unit's own order counts, so the outsider's 5000 stays out.
     expect($stats['Orders This Month']->getValue())->toBe('1');
 });
 

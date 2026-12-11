@@ -55,45 +55,6 @@ enum Role: string
     case AdminLogistics = 'Admin Logistics';
 
     /**
-     * Roles that see every record in the system.
-     *
-     * @return list<self>
-     */
-    public static function globalViewers(): array
-    {
-        return [self::SuperAdmin, self::ManagementDirector];
-    }
-
-    /**
-     * Roles that manage a territory rather than a reporting line.
-     *
-     * @return list<self>
-     */
-    public static function territoryScoped(): array
-    {
-        return [self::RegionalSalesManager, self::AreaSalesManager];
-    }
-
-    /**
-     * Roles that see only the records they own.
-     *
-     * @return list<self>
-     */
-    public static function ownRecordsOnly(): array
-    {
-        return [
-            self::SalesRepresentative,
-            self::MarketingStaff,
-            self::ProductExecutive,
-            self::JuniorProductManager,
-            self::FinanceAccountingAdmin,
-            self::QualityAssuranceStaff,
-            self::QualityControlStaff,
-            self::AdminLogistics,
-        ];
-    }
-
-    /**
      * The names of the given cases, for hasRole()/hasAnyRole() calls.
      *
      * @param  list<self>  $roles

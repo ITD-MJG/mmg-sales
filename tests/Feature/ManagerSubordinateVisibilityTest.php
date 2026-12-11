@@ -5,6 +5,7 @@ use App\Filament\Resources\Leads\Tables\LeadsTable;
 use App\Models\Activity;
 use App\Models\Department;
 use App\Models\Lead;
+use App\Models\OrgUnit;
 use App\Models\Principal;
 use App\Models\Product;
 use App\Models\Role;
@@ -12,6 +13,7 @@ use App\Models\Territory;
 use App\Models\User;
 use App\Policies\LeadPolicy;
 use App\Services\ActivityScopeService;
+use App\Services\ScopeResolver;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -50,37 +52,49 @@ function visibleActivityIds(User $user): array
 /** @return array{0: User, 1: User, 2: User} */
 function managerWithTeam(?int $territoryId): array
 {
-    $manager = User::factory()->create(['territory_id' => $territoryId]);
+    $manager = User::factory()->create();
     $manager->assignRole('Sales Manager');
 
-    $subordinate = User::factory()->create([
-        'territory_id' => $territoryId,
-        'manager_id' => $manager->id,
-    ]);
+    $team = OrgUnit::factory()->create(['name' => 'Team', 'leader_user_id' => $manager->id]);
+
+    if ($territoryId !== null) {
+        $team->territories()->sync([$territoryId]);
+    }
+
+    $subordinate = User::factory()->create(['org_unit_id' => $team->id]);
     $subordinate->assignRole('Sales Staff');
 
-    $directReport = User::factory()->create([
-        'territory_id' => $territoryId,
-        'manager_id' => $subordinate->id,
+    $squad = OrgUnit::factory()->create([
+        'name' => 'Squad',
+        'parent_id' => $team->id,
+        'leader_user_id' => $subordinate->id,
     ]);
+
+    $directReport = User::factory()->create(['org_unit_id' => $squad->id]);
     $directReport->assignRole('Sales Staff');
 
-    return [$manager, $subordinate, $directReport];
+    // A plain colleague in the same unit: leads nothing, so sees only themselves.
+    $peerStaff = User::factory()->create(['org_unit_id' => $team->id]);
+    $peerStaff->assignRole('Sales Staff');
+
+    return [$manager, $subordinate, $directReport, $peerStaff];
 }
 
 it('shows leads for direct and indirect reports across territories', function () {
     $managerTerritory = Territory::factory()->create();
     $otherTerritory = Territory::factory()->create();
     [$manager, $subordinate, $indirectReport] = managerWithTeam($managerTerritory->id);
-    expect($manager->subordinateUserIds())->toContain($subordinate->id, $indirectReport->id);
+    expect(ScopeResolver::teamUserIds($manager))->toContain($subordinate->id, $indirectReport->id);
     $subordinate->assignRole('Sales Representative');
     $indirectReport->assignRole('Sales Representative');
-    $subordinate->update(['territory_id' => $otherTerritory->id]);
-    $indirectReport->update(['territory_id' => $otherTerritory->id]);
 
     $subordinateLead = Lead::factory()->create(['created_by' => $subordinate->id]);
     $indirectLead = Lead::factory()->create(['created_by' => $indirectReport->id]);
-    $unrelatedUser = User::factory()->create(['territory_id' => $otherTerritory->id]);
+
+    // Sits in a unit tagged with the other territory, but leads nothing of ours.
+    $foreignUnit = OrgUnit::factory()->create(['name' => 'Foreign']);
+    $foreignUnit->territories()->sync([$otherTerritory->id]);
+    $unrelatedUser = User::factory()->create(['org_unit_id' => $foreignUnit->id]);
     $unrelatedUser->assignRole('Sales Staff');
     $unrelatedLead = Lead::factory()->create(['created_by' => $unrelatedUser->id]);
 
@@ -94,7 +108,6 @@ it('shows subordinate activities consistently in the list and widgets and allows
     $managerTerritory = Territory::factory()->create();
     $otherTerritory = Territory::factory()->create();
     [$manager, $subordinate] = managerWithTeam($managerTerritory->id);
-    $subordinate->update(['territory_id' => $otherTerritory->id]);
     $lead = Lead::factory()->create(['created_by' => $subordinate->id]);
     $activity = Activity::factory()->forLead($lead)->create(['user_id' => $subordinate->id]);
 
@@ -104,7 +117,7 @@ it('shows subordinate activities consistently in the list and widgets and allows
 });
 
 it('keeps staff visibility limited to their own leads', function () {
-    [, $staff, $peer] = managerWithTeam(null);
+    [, , $peer, $staff] = managerWithTeam(null);
     $staff->assignRole('Sales Representative');
     $ownLead = Lead::factory()->create(['created_by' => $staff->id]);
     $peerLead = Lead::factory()->create(['created_by' => $peer->id]);

@@ -3,17 +3,18 @@
 use App\Enums\Role as RoleEnum;
 use App\Filament\Pages\SalesDashboard;
 use App\Filament\Widgets\SalesRevenueWidget;
-use App\Models\Department;
 use App\Models\Customer;
+use App\Models\Department;
 use App\Models\Order;
+use App\Models\OrgUnit;
 use App\Models\PaymentStatus;
 use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role as PermissionRole;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role as PermissionRole;
 
 uses(RefreshDatabase::class);
 
@@ -54,7 +55,9 @@ test('each breakdown row links to the orders it counts', function () {
     $customer = Customer::factory()->create();
     $principal = Principal::factory()->create();
     $principal->marketingUsers()->attach($marketing->id);
-    $sales = User::factory()->create(['territory_id' => $territory->id, 'manager_id' => $supervisor->id]);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $supervisor->id]);
+    $unit->territories()->sync([$territory->id]);
+    $sales = User::factory()->create(['org_unit_id' => $unit->id]);
 
     $order = Order::factory()->create([
         'sales_id' => $sales->id,

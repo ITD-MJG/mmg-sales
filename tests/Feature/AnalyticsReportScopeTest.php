@@ -3,6 +3,7 @@
 use App\DTOs\ReportFilterData;
 use App\Models\Department;
 use App\Models\Order;
+use App\Models\OrgUnit;
 use App\Models\Territory;
 use App\Models\User;
 use App\Services\Reports\SalesReportService;
@@ -65,7 +66,9 @@ it('shows a sales rep only their own orders', function () {
 it('rolls a sales supervisor team into their orders', function () {
     $supervisor = User::factory()->create(['department_id' => $this->rep->department_id]);
     $supervisor->assignRole('Sales Supervisor');
-    $this->otherRep->update(['manager_id' => $supervisor->id]);
+
+    $team = OrgUnit::factory()->create(['leader_user_id' => $supervisor->id]);
+    $this->otherRep->update(['org_unit_id' => $team->id]);
 
     orderFor($this->rep);
     orderFor($this->otherRep);
@@ -79,14 +82,16 @@ it('rolls a territory manager area into their orders', function () {
     $jakarta = Territory::factory()->create();
     $outside = Territory::factory()->create();
 
-    $rsm = User::factory()->create([
-        'department_id' => $this->rep->department_id,
-        'territory_id' => $jakarta->id,
-    ]);
+    $rsm = User::factory()->create(['department_id' => $this->rep->department_id]);
     $rsm->assignRole('Regional Sales Manager');
 
-    $this->rep->update(['territory_id' => $jakarta->id]);
-    $this->otherRep->update(['territory_id' => $outside->id]);
+    $area = OrgUnit::factory()->create(['leader_user_id' => $rsm->id]);
+    $area->territories()->sync([$jakarta->id]);
+    $this->rep->update(['org_unit_id' => $area->id]);
+
+    $otherArea = OrgUnit::factory()->create();
+    $otherArea->territories()->sync([$outside->id]);
+    $this->otherRep->update(['org_unit_id' => $otherArea->id]);
 
     orderFor($this->rep);
     orderFor($this->otherRep);

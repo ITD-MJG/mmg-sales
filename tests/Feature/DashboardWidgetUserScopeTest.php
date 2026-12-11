@@ -12,6 +12,7 @@ use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrgUnit;
 use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
@@ -49,14 +50,20 @@ beforeEach(function () {
 
     $this->territory = Territory::factory()->create(['name' => 'North']);
 
-    $this->rep = User::factory()->create(['name' => 'Rep', 'territory_id' => $this->territory->id]);
+    $this->rep = User::factory()->create(['name' => 'Rep']);
     $this->rep->assignRole('Sales Representative');
 
-    $this->asm = User::factory()->create(['name' => 'ASM', 'territory_id' => $this->territory->id]);
+    $this->asm = User::factory()->create(['name' => 'ASM']);
     $this->asm->assignRole('Area Sales Manager');
 
-    $this->rsm = User::factory()->create(['name' => 'RSM', 'territory_id' => $this->territory->id]);
+    $this->asmUnit = OrgUnit::factory()->create(['leader_user_id' => $this->asm->id]);
+    $this->rep->update(['org_unit_id' => $this->asmUnit->id]);
+
+    $this->rsm = User::factory()->create(['name' => 'RSM']);
     $this->rsm->assignRole('Regional Sales Manager');
+
+    $this->rsmUnit = OrgUnit::factory()->create(['leader_user_id' => $this->rsm->id]);
+    $this->asmUnit->update(['parent_id' => $this->rsmUnit->id]);
 
     $this->outsider = User::factory()->create(['name' => 'Outsider']);
     $this->outsider->assignRole('Sales Representative');

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\Target;
+use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -147,15 +148,22 @@ class DashboardMetricsService
 
     /**
      * Target totals per month, with absent months present as zero so a chart can
-     * plot a continuous axis. One rep's own rows when `$userId` is given, every
-     * rep's rows summed when it is null.
+     * plot a continuous axis. The book the selection carries when `$userId` is
+     * given, every rep's rows summed when it is null. Managers never hold a row
+     * of their own, so they are never counted on top of their team.
      *
      * @param  list<CarbonInterface>  $months
      * @return array<string, float> keyed by "Y-n"
      */
     public function monthlyTargets(array $months, ?int $userId = null): array
     {
-        $rows = $this->targetRows($months, $userId === null ? null : [$userId])
+        // A manager plots the book they carry rather than a row of their own.
+        $picked = $userId === null ? null : User::find($userId);
+
+        $rows = $this->targetRows(
+            $months,
+            $picked ? TargetScopeService::ownerIdsFor($picked) : ($userId === null ? null : [$userId]),
+        )
             ->groupBy(fn (Target $target): string => $target->year.'-'.$target->month)
             ->map(fn (Collection $group): float => (float) $group->sum('monthly_target'));
 
@@ -202,6 +210,10 @@ class DashboardMetricsService
 
         if ($userIds !== null) {
             $query->whereIn('user_id', $userIds);
+        } else {
+            // Company-wide totals must not add a manager's row on top of the
+            // reps whose numbers it already is.
+            $query->whereHas('user', fn (Builder $user): Builder => OrgScopeService::onlyLeaves($user));
         }
 
         return $query

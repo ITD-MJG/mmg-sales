@@ -8,7 +8,9 @@ use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Department;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrgUnit;
 use App\Models\Principal;
+use App\Models\Territory;
 use App\Models\User;
 use App\Services\PrincipalScopeService;
 use Carbon\CarbonInterface;
@@ -17,6 +19,12 @@ use Illuminate\Support\Collection;
 
 final class SalesRevenueByInvoiceService
 {
+    /** @var array<int, list<int>>|null */
+    private ?array $territoryByUnit = null;
+
+    /** @var array<int, string>|null */
+    private ?array $territoryNames = null;
+
     use HasVisibilityScope;
 
     public const DIMENSIONS = [
@@ -89,8 +97,8 @@ final class SalesRevenueByInvoiceService
                 'payment_date' => $paymentDate?->format('Y-m-d'),
                 'customer' => $order->customer?->name ?? 'Unassigned',
                 'rep' => $order->sales?->name ?? 'Unassigned',
-                'supervisor' => $order->sales?->manager?->name ?? 'Unassigned',
-                'territory' => $order->sales?->territory?->name ?? 'Unassigned',
+                'supervisor' => $order->sales?->orgUnit?->leader?->name ?? 'Unassigned',
+                'territory' => $this->territoryFor($order)['name'] ?? 'Unassigned',
                 'principals' => implode(', ', array_column($weightsByDimension['principal'], 'label')),
                 'marketing' => implode(', ', array_column($weightsByDimension['marketing'], 'label')),
                 'total' => $total,
@@ -116,11 +124,12 @@ final class SalesRevenueByInvoiceService
     {
         $principals = $this->principalWeights($order);
         $supervisor = $this->salesSupervisorFor($order);
+        $territory = $this->territoryFor($order);
 
         return [
             'territory' => [
-                $this->key($order->sales?->territory_id) => [
-                    'label' => $order->sales?->territory?->name ?? 'Unassigned',
+                $this->key($territory['id'] ?? null) => [
+                    'label' => $territory['name'] ?? 'Unassigned',
                     'weight' => 1.0,
                 ],
             ],
@@ -155,9 +164,36 @@ final class SalesRevenueByInvoiceService
             return $sales;
         }
 
-        $manager = $sales?->manager;
+        $leader = $sales?->orgUnit?->leader;
 
-        return $this->isSalesSupervisor($manager) ? $manager : null;
+        return $this->isSalesSupervisor($leader) ? $leader : null;
+    }
+
+    /**
+     * The territory the sale's unit belongs to, inherited from an ancestor when
+     * the unit itself carries no tag.
+     *
+     * @return array{id: int, name: string}|null
+     */
+    private function territoryFor(Order $order): ?array
+    {
+        $unitId = $order->sales?->org_unit_id;
+
+        if ($unitId === null) {
+            return null;
+        }
+
+        $this->territoryByUnit ??= OrgUnit::effectiveTerritoryMap();
+        $territoryId = $this->territoryByUnit[$unitId][0] ?? null;
+
+        if ($territoryId === null) {
+            return null;
+        }
+
+        $this->territoryNames ??= Territory::query()->pluck('name', 'id')->all();
+        $name = $this->territoryNames[$territoryId] ?? null;
+
+        return $name === null ? null : ['id' => $territoryId, 'name' => $name];
     }
 
     private function isSalesSupervisor(?User $user): bool
@@ -281,8 +317,7 @@ final class SalesRevenueByInvoiceService
 
         return $query
             ->with([
-                'sales.territory',
-                'sales.manager',
+                'sales.orgUnit.leader',
                 'customer',
                 'paymentStatuses',
                 'principal.marketingUsers',

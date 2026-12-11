@@ -9,9 +9,11 @@ use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Order;
+use App\Models\OrgUnit;
 use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
+use App\Services\OrgScopeService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -22,7 +24,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Spatie\Permission\Models\Role;
 
 class OrdersTable
 {
@@ -206,24 +207,24 @@ class OrdersTable
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? ($data['value'] === 'unassigned'
                             ? self::unassignedTerritory($query)
-                            : $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.territory_id', $data['value'])))
+                            : $query->whereIn('orders.sales_id', OrgScopeService::userIdsInTerritory((int) $data['value'])))
                         : $query),
 
                 SelectFilter::make('sales_supervisor_id')
                     ->label('Sales Supervisor')
                     ->searchable()
-                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + Role::query()
-                        ->whereIn('name', [
+                    ->options(fn (): array => ['unassigned' => 'Unassigned'] + User::query()
+                        ->whereHas('roles', fn (Builder $roles): Builder => $roles->whereIn('name', [
                             RoleEnum::SalesSupervisorClinicalDiagnostic->value,
                             RoleEnum::SalesSupervisorLifeScience->value,
-                        ])
+                        ]))
                         ->orderBy('name')
                         ->pluck('name', 'id')
                         ->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? ($data['value'] === 'unassigned'
                             ? self::unassignedSalesSupervisor($query)
-                            : $query->whereHas('sales', fn (Builder $sales): Builder => $sales->where('users.manager_id', $data['value'])))
+                            : $query->whereHas('sales.orgUnit', fn (Builder $unit): Builder => $unit->where('leader_user_id', $data['value'])))
                         : $query),
 
                 SelectFilter::make('customer_id')
@@ -377,9 +378,20 @@ class OrdersTable
 
     private static function unassignedTerritory(Builder $query): Builder
     {
+        $untaggedUnits = array_keys(array_filter(
+            OrgUnit::effectiveTerritoryMap(),
+            fn (array $territoryIds): bool => $territoryIds === [],
+        ));
+
+        $userIds = User::query()
+            ->whereNull('org_unit_id')
+            ->orWhereIn('org_unit_id', $untaggedUnits)
+            ->pluck('id')
+            ->all();
+
         return $query->where(fn (Builder $order): Builder => $order
             ->whereNull('orders.sales_id')
-            ->orWhereHas('sales', fn (Builder $sales): Builder => $sales->whereNull('users.territory_id')));
+            ->orWhereIn('orders.sales_id', $userIds));
     }
 
     private static function unassignedSalesRep(Builder $query): Builder
@@ -394,7 +406,7 @@ class OrdersTable
             ->orWhereDoesntHave('sales', function (Builder $sales): void {
                 $sales->where(fn (Builder $candidate): Builder => $candidate
                     ->where(fn (Builder $supervisor): Builder => self::whereSalesSupervisor($supervisor))
-                    ->orWhereHas('manager', fn (Builder $manager): Builder => self::whereSalesSupervisor($manager)));
+                    ->orWhereHas('orgUnit.leader', fn (Builder $leader): Builder => self::whereSalesSupervisor($leader)));
             }));
     }
 

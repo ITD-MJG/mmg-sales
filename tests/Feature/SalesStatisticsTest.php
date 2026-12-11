@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\Lead;
 use App\Models\Opportunity;
 use App\Models\Order;
+use App\Models\OrgUnit;
 use App\Models\User;
 use App\Services\Reports\SalesStatisticsService;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -33,10 +34,12 @@ beforeEach(function (): void {
         'name' => 'Manager One',
         'department_id' => $this->sales->id,
     ]);
+    $this->unit = OrgUnit::factory()->create(['leader_user_id' => $this->manager->id]);
+
     $this->rep = User::factory()->create([
         'name' => 'Rep One',
         'department_id' => $this->sales->id,
-        'manager_id' => $this->manager->id,
+        'org_unit_id' => $this->unit->id,
     ]);
 
 });
@@ -90,9 +93,14 @@ it('credits the assigned rep, not whoever keyed the order', function (): void {
 });
 
 it('rolls a manager line up from the whole reporting chain', function (): void {
+    $squad = OrgUnit::factory()->create([
+        'parent_id' => $this->unit->id,
+        'leader_user_id' => $this->rep->id,
+    ]);
+
     $subordinate = User::factory()->create([
         'department_id' => $this->sales->id,
-        'manager_id' => $this->rep->id,
+        'org_unit_id' => $squad->id,
     ]);
 
     foreach ([$this->manager->id, $this->rep->id, $subordinate->id] as $userId) {

@@ -24,10 +24,12 @@ class UserInfolist
                             ->copyable(),
                         TextEntry::make('department.name'),
                         TextEntry::make('position.name'),
-                        TextEntry::make('territory.name')
-                            ->label('Primary Territory'),
-                        TextEntry::make('manager.name')
-                            ->label('Reports To'),
+                        TextEntry::make('orgUnit.name')
+                            ->label('Org Unit')
+                            ->placeholder('None'),
+                        TextEntry::make('orgUnit.leader.name')
+                            ->label('Reports To')
+                            ->placeholder('None'),
                         TextEntry::make('principals.name')
                             ->label('Principal Responsibility')
                             ->placeholder('None')

@@ -3,7 +3,7 @@
 namespace App\Filament\Traits;
 
 use App\Models\User;
-use App\Services\SalesScopeService;
+use App\Services\ScopeResolver;
 use Illuminate\Database\Eloquent\Builder;
 
 trait HasVisibilityScope
@@ -14,8 +14,7 @@ trait HasVisibilityScope
      * - Super Admin: sees everything, writes everything
      * - Management department Director: sees everything, writes nothing
      * - Staff: own records only
-     * - Other managers: own records plus their reporting-line subordinates
-     * - Territory managers: own records plus territory users
+     * - Everyone else: the users inside the subtree they lead
      */
     public static function applyVisibilityScope(Builder $query, string $userColumn = 'user_id'): Builder
     {
@@ -85,8 +84,8 @@ trait HasVisibilityScope
      *
      * - No authenticated user: null, callers leave the query alone
      * - Super Admin / Management Director: null, everything
-     * - Own-record roles: the user alone, deliberately ignoring subordinates
-     * - Everyone else: the user plus their reporting-line or territory users
+     * - A member of a unit: that unit's subtree, or the parent's when the unit
+     *   they lead holds nothing
      *
      * @return list<int>|null
      */
@@ -94,11 +93,7 @@ trait HasVisibilityScope
     {
         $user ??= auth()->user();
 
-        if (! $user || $user->hasGlobalVisibility()) {
-            return null;
-        }
-
-        return SalesScopeService::ownBookUserIds($user);
+        return ScopeResolver::visibleUserIds($user);
     }
 
     /**

@@ -4,6 +4,8 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Order;
+use App\Models\OrgUnit;
+use App\Models\Territory;
 use App\Services\PrincipalScopeService;
 use Filament\Widgets\ChartWidget;
 
@@ -40,16 +42,23 @@ class RevenueByTerritoryChart extends ChartWidget
         // administrator who imported the order.
         self::applyVisibilityScope($baseQuery, 'sales_id');
 
+        $territories = OrgUnit::effectiveTerritoryMap();
+        $names = Territory::query()->pluck('name', 'id')->all();
+
         $data = (clone $baseQuery)
             ->where('order_date', '>=', now()->subMonths(11)->startOfMonth())
             ->join('users', 'orders.sales_id', '=', 'users.id')
-            ->join('territories', 'users.territory_id', '=', 'territories.id')
-            ->selectRaw('territories.name as territory_name, SUM(orders.total_amount) as total')
-            ->groupBy('territories.name')
-            ->orderByDesc('total')
-            ->limit(10)
-            ->pluck('total', 'territory_name')
-            ->toArray();
+            ->selectRaw('users.org_unit_id, SUM(orders.total_amount) as total')
+            ->groupBy('users.org_unit_id')
+            ->get()
+            ->groupBy(fn ($row): int => $territories[$row->org_unit_id][0] ?? 0)
+            ->map(fn ($rows, int $territoryId): float => (float) $rows->sum('total'))
+            ->mapWithKeys(fn (float $total, int $territoryId): array => [
+                $names[$territoryId] ?? 'Unassigned' => $total,
+            ])
+            ->sortDesc()
+            ->take(10)
+            ->all();
 
         $labels = array_keys($data);
         $values = array_map(fn ($v) => round((float) $v, 2), array_values($data));

@@ -6,6 +6,7 @@ use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\LeadsNearingCompletionWidget;
+use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -18,7 +19,8 @@ use Filament\Widgets\WidgetConfiguration;
  * Lead pipeline view for the sales and marketing ladder.
  *
  * The widgets read their period from the page filters, so one date selection
- * moves every panel at once.
+ * moves every panel at once — except the funnel, which counts every lead ever
+ * created.
  */
 class LeadsDashboard extends BaseDashboard
 {
@@ -55,6 +57,7 @@ class LeadsDashboard extends BaseDashboard
     {
         return [
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
+            LeadStatusChart::class,
             EstimateRevenue::class,
             RecentActivitiesWidget::class,
             LeadsNearingCompletionWidget::class,

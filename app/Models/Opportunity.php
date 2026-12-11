@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\ResourceCodeGenerator;
+use App\Services\ScopeResolver;
 use App\Traits\HasCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -147,15 +148,14 @@ class Opportunity extends Model
             return false;
         }
 
-
         if ($this->created_by === $user->id) {
             return true;
         }
 
         return $this->collaborators()->whereKey($user->getKey())->exists()
-            // Territory managers (RSM/ASM) may access their reps' opportunities
-            // even without being creator/collaborator.
-            || $user->managesTerritoryOf($this->creator);
+            // A manager may reach their team's opportunities without being
+            // creator or collaborator.
+            || ScopeResolver::canSee($user, $this->created_by);
     }
 
     public function scopeAccessibleBy(Builder $query, User $user): Builder

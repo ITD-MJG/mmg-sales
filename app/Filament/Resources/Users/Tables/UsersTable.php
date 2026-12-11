@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Users\Tables;
 
 use App\Models\Department;
+use App\Models\OrgUnit;
 use App\Models\Position;
-use App\Models\Territory;
 use Carbon\Carbon;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -58,7 +58,7 @@ class UsersTable
                     ->color('success')
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('manager.name')
+                TextColumn::make('orgUnit.leader.name')
                     ->label('Manager')
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -96,19 +96,19 @@ class UsersTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
-                    BulkAction::make('setTerritory')
-                        ->label('Set Territory')
-                        ->icon('heroicon-o-map')
+                    BulkAction::make('setOrgUnit')
+                        ->label('Set Org Unit')
+                        ->icon('heroicon-o-building-office-2')
                         ->form([
-                            Select::make('territory_id')
-                                ->label('Territory')
-                                ->options(fn () => Territory::orderBy('name')->pluck('name', 'id'))
+                            Select::make('org_unit_id')
+                                ->label('Org unit')
+                                ->options(fn () => OrgUnit::query()->orderBy('name')->pluck('name', 'id'))
                                 ->searchable()
                                 ->required(),
                         ])
                         ->action(function ($records, array $data) {
                             $records->each(function ($record) use ($data) {
-                                $record->update(['territory_id' => $data['territory_id']]);
+                                $record->update(['org_unit_id' => $data['org_unit_id']]);
                             });
                         })
                         ->deselectRecordsAfterCompletion(),

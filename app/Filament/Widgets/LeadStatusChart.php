@@ -12,6 +12,7 @@ use Filament\Widgets\Widget;
  * Status breakdown of the thin `leads` table, as a funnel.
  *
  * One band per lead status, in pipeline order: New Lead through Hold.
+ * Counts every lead ever created: the dashboard period filter does not apply.
  *
  * Drawn with Chart.js and chartjs-chart-funnel rather than the ApexCharts
  * widget the other dashboard charts use. That plugin plots the dataset in the
@@ -67,9 +68,9 @@ class LeadStatusChart extends Widget
 
     protected string $view = 'filament.widgets.lead-status-chart';
 
-    // Two columns, so the funnel shares the four-column sales grid row with
-    // Expected Revenue by Closing Month and Monthly Order Value.
-    protected int|string|array $columnSpan = 2;
+    // Full width: the funnel opens the leads dashboard, above the rows of
+    // period-scoped panels beneath it.
+    protected int|string|array $columnSpan = 'full';
 
     public static function canView(): bool
     {

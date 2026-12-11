@@ -5,7 +5,6 @@ namespace App\Filament\Pages;
 use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\InvoiceVsTargetChart;
-use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepInvoiceWidget;
 use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
@@ -48,7 +47,7 @@ class SalesDashboard extends BaseDashboard
     }
 
     /**
-     * The rep's own numbers, the order, lead and invoice charts against target,
+     * The rep's own numbers, the order and invoice charts against target,
      * then the invoice breakdown and the lists that say what to do next. The
      * single-column widgets close each row so the grid leaves no gaps.
      */
@@ -57,7 +56,6 @@ class SalesDashboard extends BaseDashboard
         return [
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
             SalesKpiWidget::class,
-            LeadStatusChart::class,
             TargetVsAchievementChart::class,
             InvoiceVsTargetChart::class,
             SalesRevenueWidget::class,

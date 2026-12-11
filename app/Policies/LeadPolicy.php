@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\PrincipalScopeService;
+use App\Services\ScopeResolver;
 
 class LeadPolicy extends BasePolicy
 {
@@ -32,8 +33,7 @@ class LeadPolicy extends BasePolicy
         }
 
         if (
-            $lead->created_by === $user->id
-            || in_array($lead->created_by, $user->subordinateUserIds(), true)
+            ScopeResolver::canSee($user, $lead->created_by)
         ) {
             return true;
         }
@@ -45,7 +45,7 @@ class LeadPolicy extends BasePolicy
             return true;
         }
 
-        return $user->managesTerritoryOf($lead->creator);
+        return false;
     }
 
     /**

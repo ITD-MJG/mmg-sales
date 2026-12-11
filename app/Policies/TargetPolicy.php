@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Services\ScopeResolver;
 
 class TargetPolicy extends BasePolicy
 {
@@ -19,8 +20,10 @@ class TargetPolicy extends BasePolicy
             return false;
         }
 
-        // A read-only global viewer (Director in Management) may view any target.
-        return $user->hasGlobalVisibility() || $model->user_id === $user->id;
+        // A manager reads their book, not just their own row: the number they
+        // are measured on is the sum of the reps below them.
+        return $user->hasGlobalVisibility()
+            || in_array($model->user_id, ScopeResolver::bookUserIds($user), true);
     }
 
     public function create(User $user): bool

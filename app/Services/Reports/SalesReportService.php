@@ -5,6 +5,9 @@ namespace App\Services\Reports;
 use App\DTOs\ReportFilterData;
 use App\DTOs\SalesReportData;
 use App\Models\Order;
+use App\Models\OrgUnit;
+use App\Models\Territory;
+use App\Services\OrgScopeService;
 use App\Services\PrincipalScopeService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,7 +79,7 @@ class SalesReportService
 
         if ($filters->territoryId) {
             $query->leftJoin('users', 'orders.sales_id', '=', 'users.id')
-                ->where('users.territory_id', $filters->territoryId);
+                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId));
         }
 
         if ($filters->principalId) {
@@ -204,19 +207,23 @@ class SalesReportService
 
     private function getRevenueByTerritory(ReportFilterData $filters): Collection
     {
+        $territories = OrgUnit::effectiveTerritoryMap();
+        $names = Territory::query()->pluck('name', 'id')->all();
+
         return $this->buildBaseQueryWithSalesUser($filters)
-            ->join('territories', 'users.territory_id', '=', 'territories.id')
-            ->selectRaw('users.territory_id, territories.name as territory_name, SUM(order_items.subtotal) as revenue, COUNT(DISTINCT orders.id) as orders')
-            ->groupBy('users.territory_id', 'territories.name')
-            ->orderByDesc('revenue')
-            ->limit(10)
+            ->selectRaw('users.id as user_id, users.org_unit_id, SUM(order_items.subtotal) as revenue, COUNT(DISTINCT orders.id) as orders')
+            ->groupBy('users.id', 'users.org_unit_id')
             ->get()
-            ->map(fn ($row) => [
-                'territory_id' => $row->territory_id,
-                'name' => $row->territory_name,
-                'revenue' => (float) $row->revenue,
-                'orders' => $row->orders,
-            ]);
+            ->groupBy(fn ($row): int => $territories[$row->org_unit_id][0] ?? 0)
+            ->map(fn (Collection $rows, int $territoryId): array => [
+                'territory_id' => $territoryId === 0 ? null : $territoryId,
+                'name' => $names[$territoryId] ?? 'Unassigned',
+                'revenue' => (float) $rows->sum('revenue'),
+                'orders' => (int) $rows->sum('orders'),
+            ])
+            ->sortByDesc('revenue')
+            ->take(10)
+            ->values();
     }
 
     private function getRevenueByPrincipal(ReportFilterData $filters): Collection
@@ -272,10 +279,23 @@ class SalesReportService
             ]);
     }
 
+    private function territoryNameFor(?int $unitId): ?string
+    {
+        if ($unitId === null) {
+            return null;
+        }
+
+        $territoryId = OrgUnit::effectiveTerritoryMap()[$unitId][0] ?? null;
+
+        return $territoryId === null
+            ? null
+            : Territory::query()->whereKey($territoryId)->value('name');
+    }
+
     public function getExportData(ReportFilterData $filters): Collection
     {
         return $this->buildBaseQuery($filters)
-            ->with(['customer:id,name', 'customer.segment:id,name', 'principal:id,name', 'creator:id,name', 'creator.territory:id,name', 'orderItems.item:id,name'])
+            ->with(['customer:id,name', 'customer.segment:id,name', 'principal:id,name', 'creator:id,name', 'creator.orgUnit:id', 'orderItems.item:id,name'])
             ->orderBy('order_date', 'desc')
             ->get()
             ->map(function ($order) {
@@ -287,7 +307,7 @@ class SalesReportService
                     'Order Number' => $order->order_number,
                     'Order Date' => $order->order_date?->format('d M Y'),
                     'Customer' => $order->customer?->name,
-                    'Territory' => $order->creator?->territory?->name,
+                    'Territory' => $this->territoryNameFor($order->creator?->org_unit_id),
                     'Principal' => $order->principal?->name,
                     'Segment' => $order->customer?->segment?->name,
                     'Item' => $itemName,

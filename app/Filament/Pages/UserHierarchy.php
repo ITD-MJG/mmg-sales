@@ -36,7 +36,7 @@ class UserHierarchy extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(User::query()->with(['position', 'territory', 'manager']))
+            ->query(User::query()->with(['position', 'orgUnit.leader']))
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
@@ -46,13 +46,13 @@ class UserHierarchy extends Page implements HasTable
                     ->badge()
                     ->color('gray')
                     ->placeholder('—'),
-                TextColumn::make('territory.name')
-                    ->label('Territory')
+                TextColumn::make('orgUnit.name')
+                    ->label('Org unit')
                     ->badge()
                     ->color('gray')
                     ->placeholder('—'),
-                TextColumn::make('manager.name')
-                    ->label('Manager')
+                TextColumn::make('orgUnit.leader.name')
+                    ->label('Reports to')
                     ->badge()
                     ->color('gray')
                     ->placeholder('—'),
@@ -69,22 +69,16 @@ class UserHierarchy extends Page implements HasTable
                             ->relationship('position', 'name')
                             ->preload()
                             ->searchable(),
-                        Select::make('territory_id')
-                            ->label('Territory')
-                            ->relationship('territory', 'name')
-                            ->preload()
-                            ->searchable(),
-                        Select::make('manager_id')
-                            ->label('Manager')
-                            ->relationship('manager', 'name')
+                        Select::make('org_unit_id')
+                            ->label('Org unit')
+                            ->relationship('orgUnit', 'name')
                             ->preload()
                             ->searchable(),
                     ])
 
                     ->fillForm(fn (User $record): array => [
                         'position_id' => $record->position_id,
-                        'territory_id' => $record->territory_id,
-                        'manager_id' => $record->manager_id,
+                        'org_unit_id' => $record->org_unit_id,
                     ])
                     ->action(function (array $data, User $record): void {
                         $record->update($data);

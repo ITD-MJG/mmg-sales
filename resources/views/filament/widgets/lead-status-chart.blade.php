@@ -10,6 +10,10 @@
             Sales Funnel
         </x-slot>
 
+        <x-slot name="description">
+            All leads, all time — the period filter does not change these counts.
+        </x-slot>
+
         <div
             wire:ignore
             x-data="{

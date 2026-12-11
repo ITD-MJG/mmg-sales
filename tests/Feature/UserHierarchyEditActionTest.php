@@ -1,8 +1,8 @@
 <?php
 
 use App\Filament\Pages\UserHierarchy;
+use App\Models\OrgUnit;
 use App\Models\Position;
-use App\Models\Territory;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,53 +20,48 @@ beforeEach(function () {
     $this->actingAs($admin);
 });
 
-/** A user with all three hierarchy fields set, so the modal has something to prefill. */
-function userWithHierarchy(): array
+/** A user with position and org unit set, so the modal has something to prefill. */
+function userInUnit(): array
 {
     $position = Position::factory()->create(['name' => 'Area Sales Manager']);
-    $territory = Territory::factory()->create(['name' => 'Barat']);
-    $manager = User::factory()->create(['name' => 'R. Hapsarendra']);
+    $unit = OrgUnit::factory()->create(['name' => 'Barat']);
 
     $user = User::factory()->create([
         'position_id' => $position->id,
-        'territory_id' => $territory->id,
-        'manager_id' => $manager->id,
+        'org_unit_id' => $unit->id,
     ]);
 
-    return [$user, $position, $territory, $manager];
+    return [$user, $position, $unit];
 }
 
-it('prefills position, territory and manager when the edit modal opens', function () {
-    [$user, $position, $territory, $manager] = userWithHierarchy();
+it('prefills position and org unit when the edit modal opens', function () {
+    [$user, $position, $unit] = userInUnit();
 
     Livewire::test(UserHierarchy::class)
         ->mountTableAction('editHierarchy', $user)
         ->assertTableActionDataSet([
             'position_id' => $position->id,
-            'territory_id' => $territory->id,
-            'manager_id' => $manager->id,
+            'org_unit_id' => $unit->id,
         ]);
 });
 
 it('prefills nulls for a user with no hierarchy set', function () {
     $user = User::factory()->create([
         'position_id' => null,
-        'territory_id' => null,
-        'manager_id' => null,
+        'org_unit_id' => null,
     ]);
 
     Livewire::test(UserHierarchy::class)
         ->mountTableAction('editHierarchy', $user)
         ->assertTableActionDataSet([
             'position_id' => null,
-            'territory_id' => null,
-            'manager_id' => null,
+            'org_unit_id' => null,
         ]);
 });
 
 it('fills the modal from the row being edited, not a previously opened row', function () {
-    [$first, $firstPosition] = userWithHierarchy();
-    [$second, $secondPosition] = userWithHierarchy();
+    [$first, $firstPosition] = userInUnit();
+    [$second, $secondPosition] = userInUnit();
 
     expect($firstPosition->id)->not->toBe($secondPosition->id);
 
@@ -79,30 +74,27 @@ it('fills the modal from the row being edited, not a previously opened row', fun
 });
 
 it('still saves the submitted hierarchy values', function () {
-    [$user] = userWithHierarchy();
+    [$user] = userInUnit();
 
     $newPosition = Position::factory()->create(['name' => 'Regional Sales Manager']);
-    $newTerritory = Territory::factory()->create(['name' => 'Timur']);
-    $newManager = User::factory()->create(['name' => 'Donny Seprana']);
+    $newUnit = OrgUnit::factory()->create(['name' => 'Timur']);
 
     Livewire::test(UserHierarchy::class)
         ->mountTableAction('editHierarchy', $user)
         ->setTableActionData([
             'position_id' => $newPosition->id,
-            'territory_id' => $newTerritory->id,
-            'manager_id' => $newManager->id,
+            'org_unit_id' => $newUnit->id,
         ])
         ->callMountedTableAction()
         ->assertHasNoTableActionErrors();
 
     expect($user->fresh())
         ->position_id->toBe($newPosition->id)
-        ->territory_id->toBe($newTerritory->id)
-        ->manager_id->toBe($newManager->id);
+        ->org_unit_id->toBe($newUnit->id);
 });
 
 it('saves the prefilled values unchanged when the modal is submitted as-is', function () {
-    [$user, $position, $territory, $manager] = userWithHierarchy();
+    [$user, $position, $unit] = userInUnit();
 
     Livewire::test(UserHierarchy::class)
         ->mountTableAction('editHierarchy', $user)
@@ -111,6 +103,5 @@ it('saves the prefilled values unchanged when the modal is submitted as-is', fun
 
     expect($user->fresh())
         ->position_id->toBe($position->id)
-        ->territory_id->toBe($territory->id)
-        ->manager_id->toBe($manager->id);
+        ->org_unit_id->toBe($unit->id);
 });

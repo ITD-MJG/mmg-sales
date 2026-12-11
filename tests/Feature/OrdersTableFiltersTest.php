@@ -4,16 +4,16 @@ namespace Tests\Feature;
 
 use App\Enums\Role as RoleEnum;
 use App\Filament\Resources\Orders\Pages\ListOrders;
-use App\Models\Principal;
-use App\Models\Department;
 use App\Models\DeliveryStatus;
+use App\Models\Department;
 use App\Models\Order;
+use App\Models\OrgUnit;
 use App\Models\PaymentStatus;
+use App\Models\Principal;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
-use Spatie\Permission\Models\Role as PermissionRole;
-use Spatie\Permission\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role as PermissionRole;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
@@ -124,7 +124,6 @@ it('finds orders without a salesperson via the unassigned sales filter', functio
         ->assertCanNotSeeTableRecords([$assigned]);
 });
 
-
 it('finds orders with no item or header principal via the unassigned principal filter', function () {
     $unassigned = orderForFilters('2026-03-01', ['principal_id' => null]);
     $assigned = orderForFilters('2026-03-02', ['principal_id' => Principal::factory()->create()->id]);
@@ -143,11 +142,14 @@ it('finds orders whose manager is not a sales supervisor via the unassigned supe
     $supervisor->assignRole(RoleEnum::SalesSupervisorClinicalDiagnostic->value);
     $plainManager = User::factory()->create(['department_id' => $department->id]);
 
+    $plainUnit = OrgUnit::factory()->create(['leader_user_id' => $plainManager->id]);
+    $supervisorUnit = OrgUnit::factory()->create(['leader_user_id' => $supervisor->id]);
+
     $unassigned = orderForFilters('2026-03-01', [
-        'sales_id' => User::factory()->create(['manager_id' => $plainManager->id])->id,
+        'sales_id' => User::factory()->create(['org_unit_id' => $plainUnit->id])->id,
     ]);
     $assigned = orderForFilters('2026-03-02', [
-        'sales_id' => User::factory()->create(['manager_id' => $supervisor->id])->id,
+        'sales_id' => User::factory()->create(['org_unit_id' => $supervisorUnit->id])->id,
     ]);
 
     livewire(ListOrders::class)
