@@ -103,7 +103,7 @@ class RolesAndPermissionsSeeder extends Seeder
         Role::findOrCreate('Super Admin');
 
         // ── 2. Sales Admin ──────────────────────────────────────────────
-        // CRUD: Customer, Customer Group, Contact, Segment, Sub Segment
+        // CRUD: Customer, Customer Group, Contact, Segment, Sub Segment, Territory
         $adminSalesPermissions = array_merge([
             'view_any_customer', 'view_customer', 'create_customer', 'update_customer', 'delete_customer', 'restore_customer', 'force_delete_customer',
             'view_any_customer_group', 'view_customer_group', 'create_customer_group', 'update_customer_group', 'delete_customer_group', 'restore_customer_group', 'force_delete_customer_group',
@@ -111,6 +111,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'import_contacts', 'download_contacts_template',
             'view_any_segment', 'view_segment', 'create_segment', 'update_segment', 'delete_segment', 'restore_segment', 'force_delete_segment',
             'view_any_sub_segment', 'view_sub_segment', 'create_sub_segment', 'update_sub_segment', 'delete_sub_segment', 'restore_sub_segment', 'force_delete_sub_segment',
+            'view_any_territory', 'view_territory', 'create_territory', 'update_territory', 'delete_territory',
         ], $viewReference);
 
         Role::findOrCreate('Sales Admin')->syncPermissions($adminSalesPermissions);
