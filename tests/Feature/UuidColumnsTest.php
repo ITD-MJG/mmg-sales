@@ -17,10 +17,10 @@ it('places uuid directly after the primary key', function (string $table) {
     expect($order['uuid'])->toBe($order['id'] + 1);
 })->with('tier a tables');
 
-it('allows null until the backfill has run', function (string $table) {
+it('requires a value once the backfill has run', function (string $table) {
     $column = collect(Schema::getColumns($table))->firstWhere('name', 'uuid');
 
-    expect($column['nullable'])->toBeTrue();
+    expect($column['nullable'])->toBeFalse();
 })->with('tier a tables');
 
 it('enforces uniqueness of uuid', function (string $table) {
