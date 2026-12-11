@@ -4,6 +4,8 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Resources\Leads\LeadResource;
 use App\Filament\Resources\Opportunities\OpportunityResource;
+use App\Models\Lead;
+use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\ActivityScopeService;
 use Filament\Support\RawJs;
@@ -137,12 +139,12 @@ class TopVisitedCustomersChart extends ChartWidget
      */
     private function recordUrl(object $row): ?string
     {
-        if ($row->lead_id) {
-            return LeadResource::getUrl('view', ['record' => $row->lead_id]);
+        if ($row->lead_id && ($lead = Lead::find($row->lead_id))) {
+            return LeadResource::getUrl('view', ['record' => $lead]);
         }
 
-        if ($row->opportunity_id && OpportunityResource::canAccess()) {
-            return OpportunityResource::getUrl('view', ['record' => $row->opportunity_id]);
+        if ($row->opportunity_id && OpportunityResource::canAccess() && ($opportunity = Opportunity::find($row->opportunity_id))) {
+            return OpportunityResource::getUrl('view', ['record' => $opportunity]);
         }
 
         return null;

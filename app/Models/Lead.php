@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\ResourceCodeGenerator;
+use App\Traits\BindsByUuid;
 use App\Traits\HasCode;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Lead extends Model
 {
-    use HasCode, HasFactory, HasUuid, LogsActivity, SoftDeletes;
+    use BindsByUuid, HasCode, HasFactory, HasUuid, LogsActivity, SoftDeletes;
 
     protected $codeColumn = 'lead_code';
 
