@@ -12,10 +12,11 @@ use App\Models\User;
 use App\Services\Reports\SalesReportService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 function createTerritory(string $name = 'Test Territory'): object
 {
-    $id = DB::table('territories')->insertGetId(['name' => $name, 'created_at' => now(), 'updated_at' => now()]);
+    $id = DB::table('territories')->insertGetId(['uuid' => (string) Str::uuid7(), 'name' => $name, 'created_at' => now(), 'updated_at' => now()]);
 
     return (object) ['id' => $id, 'name' => $name];
 }
