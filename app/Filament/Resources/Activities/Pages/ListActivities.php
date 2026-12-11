@@ -31,7 +31,11 @@ class ListActivities extends ListRecords
         // is usually empty, so "My Activities" is the only tab that renders
         // and the list looks unreachable. Give them the unfiltered view and
         // open on it.
-        if ($user?->hasGlobalVisibility()) {
+        //
+        // Marketing hits the same dead end from the other side: their rule is
+        // "every activity attached to a lead", they own none of them, so the
+        // unfiltered tab is the only one that shows their actual scope.
+        if ($user?->hasGlobalVisibility() || $user?->isMarketingDepartment()) {
             $tabs['all'] = Tab::make('All Activities');
         }
 
@@ -50,6 +54,8 @@ class ListActivities extends ListRecords
 
     public function getDefaultActiveTab(): string
     {
-        return auth()->user()?->hasGlobalVisibility() ? 'all' : 'my';
+        $user = auth()->user();
+
+        return $user?->hasGlobalVisibility() || $user?->isMarketingDepartment() ? 'all' : 'my';
     }
 }
