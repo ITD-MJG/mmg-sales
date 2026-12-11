@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasCode;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Position extends Model
 {
-    use HasCode, HasFactory, LogsActivity;
+    use HasCode, HasFactory, HasUuid, LogsActivity;
 
     public function getActivitylogOptions(): LogOptions
     {

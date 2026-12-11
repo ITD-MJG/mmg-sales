@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Observers\ActivityCommentObserver;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[ObservedBy(ActivityCommentObserver::class)]
 class ActivityComment extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuid;
 
     protected $fillable = [
         'activity_id',

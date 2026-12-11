@@ -4,6 +4,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -59,6 +60,7 @@ it('preserves legacy rows and products across the rename', function () {
 
     // A product to hang a lead_product row off.
     $productId = DB::table('products')->insertGetId([
+        'uuid' => (string) Str::uuid7(),
         'name' => 'Legacy Test Product',
         'unit_price' => 100000,
         'created_at' => now(),
@@ -67,6 +69,7 @@ it('preserves legacy rows and products across the rename', function () {
 
     // Two legacy leads: one `new`, one `contacted`.
     $newLeadId = DB::table('leads')->insertGetId([
+        'uuid' => (string) Str::uuid7(),
         'lead_code' => 'LEAD-M1-NEW',
         'title' => 'Legacy New Lead',
         'customer_name' => 'Acme Legacy',
@@ -77,6 +80,7 @@ it('preserves legacy rows and products across the rename', function () {
     ]);
 
     $contactedLeadId = DB::table('leads')->insertGetId([
+        'uuid' => (string) Str::uuid7(),
         'lead_code' => 'LEAD-M1-CONTACTED',
         'title' => 'Legacy Contacted Lead',
         'customer_name' => 'Beta Legacy',

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Observers\OrderObserver;
 use App\Services\ResourceCodeGenerator;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +19,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[ObservedBy(OrderObserver::class)]
 class Order extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuid;
     use LogsActivity;
 
     protected $fillable = [

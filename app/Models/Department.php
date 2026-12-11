@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasCode;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,7 +12,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Department extends Model
 {
-    use HasCode, HasFactory, LogsActivity;
+    use HasCode, HasFactory, HasUuid, LogsActivity;
 
     /**
      * Department whose members get read-only global visibility: they see every

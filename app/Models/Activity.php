@@ -6,6 +6,7 @@ use App\Observers\ActivityObserver;
 use App\Services\ResourceCodeGenerator;
 use App\Services\ScopeResolver;
 use App\Traits\HasCode;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +19,7 @@ use InvalidArgumentException;
 #[ObservedBy(ActivityObserver::class)]
 class Activity extends Model
 {
-    use HasCode, HasFactory;
+    use HasCode, HasFactory, HasUuid;
 
     protected $fillable = [
         'lead_id',
