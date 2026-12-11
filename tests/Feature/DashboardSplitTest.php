@@ -55,7 +55,6 @@ function widgetSets(): array
             'widgets' => [
                 DashboardShortcutsWidget::class,
                 SalesKpiWidget::class,
-                LeadStatusChart::class,
                 TargetVsAchievementChart::class,
                 InvoiceVsTargetChart::class,
                 SalesRevenueWidget::class,
@@ -67,6 +66,7 @@ function widgetSets(): array
             'page' => LeadsDashboard::class,
             'widgets' => [
                 DashboardShortcutsWidget::class,
+                LeadStatusChart::class,
                 EstimateRevenue::class,
                 RecentActivitiesWidget::class,
                 LeadsNearingCompletionWidget::class,
@@ -325,18 +325,26 @@ it('tells the shortcuts group which dashboard hosts it', function (string $page)
     'leads' => [LeadsDashboard::class],
 ]);
 
-it('puts the sales funnel first in the row with the target comparison charts', function (): void {
-    $widgets = array_map(
-        fn ($widget) => $widget instanceof WidgetConfiguration ? $widget->widget : $widget,
-        (new SalesDashboard)->getWidgets(),
-    );
+it('opens the leads dashboard with the funnel full width above the period-scoped panels', function (): void {
+    $widgets = widgetClasses((new LeadsDashboard)->getWidgets());
 
     $funnel = array_search(LeadStatusChart::class, $widgets, true);
 
-    expect(app(LeadStatusChart::class)->getColumnSpan())->toBe(2)
-        ->and($funnel)->not->toBeFalse()
-        ->and($widgets[$funnel + 1])->toBe(TargetVsAchievementChart::class)
-        ->and($widgets[$funnel + 2])->toBe(InvoiceVsTargetChart::class);
+    expect($funnel)->not->toBeFalse()
+        ->and($widgets[$funnel])->toBe(LeadStatusChart::class)
+        ->and(app(LeadStatusChart::class)->getColumnSpan())->toBe('full')
+        ->and($widgets[$funnel + 1])->toBe(EstimateRevenue::class)
+        ->and(app(EstimateRevenue::class)->getColumnSpan())->toBe(1)
+        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe(3);
+
+    $user = User::factory()->create();
+    $user->assignRole('Super Admin');
+    actingAs($user);
+
+    $this->get(LeadsDashboard::getUrl())
+        ->assertSuccessful()
+        ->assertSee('Sales Funnel')
+        ->assertSee('All leads, all time');
 });
 
 it('gives revenue a full row and halves the next row between the rep tables', function (): void {

@@ -34,9 +34,9 @@ class Dashboard extends BaseDashboard
     }
 
     /**
-     * The figures, then the list of leads that are slipping. The funnel and the
-     * monthly order trend moved to the Sales dashboard, where the rep reading
-     * them can act on the number.
+     * The figures, then the list of leads that are slipping. The funnel moved to
+     * the Leads dashboard and the monthly order trend to the Sales dashboard,
+     * where the person reading them can act on the number.
      *
      * Scoped through the visibility contract, so a rep lands on their own
      * territory rather than the company total.

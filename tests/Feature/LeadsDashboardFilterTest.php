@@ -127,6 +127,5 @@ it('keeps the dashboards free of per-dashboard charts that duplicate the reports
     expect($widgets)
         ->not->toContain(SalesReportStatsWidget::class)
         ->not->toContain(RevenueByPrincipalChart::class)
-        ->not->toContain(TopVisitedCustomersChart::class)
-        ->not->toContain(LeadStatusChart::class);
+        ->not->toContain(TopVisitedCustomersChart::class);
 });
