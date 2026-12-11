@@ -166,3 +166,23 @@ test('a global viewer lands on an unfiltered All Activities tab', function (): v
         ->assertCanSeeTableRecords([$ownActivity])
         ->assertCanNotSeeTableRecords([$repActivity]);
 });
+
+test('marketing opens on the unfiltered tab because it owns none of the activities it may see', function (): void {
+    $marketing = User::factory()->create();
+    $marketing->department()->associate(Department::factory()->create(['name' => 'Marketing']));
+    $marketing->save();
+    $marketing->assignRole('Marketing Staff');
+
+    $repActivity = Activity::factory()->create(['subject' => 'Rep visit']);
+
+    $component = Livewire::actingAs($marketing)->test(ListActivities::class);
+
+    // Marketing's visibility rule is "every activity attached to a lead", so
+    // the unfiltered tab is their scope and the empty "My" tab cannot open.
+    expect(array_keys($component->instance()->getTabs()))->toBe(['all', 'my']);
+
+    $component->assertSet('activeTab', 'all')
+        ->assertCanSeeTableRecords([$repActivity])
+        ->set('activeTab', 'my')
+        ->assertCanNotSeeTableRecords([$repActivity]);
+});
