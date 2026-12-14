@@ -20,10 +20,13 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class OrdersTable
 {
@@ -55,7 +58,20 @@ class OrdersTable
                 TextColumn::make('total_amount')
                     ->label('Net Sales')
                     ->money('IDR')
-                    ->sortable(),
+                    ->sortable()
+                    ->summarize(Sum::make()->label('Total')->money('IDR')),
+                TextColumn::make('paid_amount')
+                    ->label('Paid')
+                    ->state(fn (Order $record): float => $record->paidAmount())
+                    ->money('IDR')
+                    // The summary query wraps the filtered orders as `orders`, which
+                    // is what paidAmountSubquery() expects.
+                    ->summarize(Summarizer::make('paid')
+                        ->label('Total')
+                        ->money('IDR')
+                        ->using(fn (QueryBuilder $query): float => (float) $query
+                            ->selectRaw('COALESCE(SUM('.Order::paidAmountSubquery().'), 0) as paid')
+                            ->value('paid'))),
                 TextColumn::make('order_items_sum_quantity')
                     ->label('Total Product')
                     ->sum('orderItems', 'quantity')
