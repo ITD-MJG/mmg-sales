@@ -138,7 +138,8 @@ class SalesRevenueWidget extends Widget
         return OrderResource::getUrl('index', [
             'filters' => [
                 $filter => ['value' => $key],
-                'payment_status' => ['values' => ['partial', 'full']],
+                // Total PO counts every order; only Total Invoice is limited to paid ones.
+                ...($this->metric === 'paid' ? ['payment_status' => ['values' => ['partial', 'full']]] : []),
                 ...$this->periodFilters(),
             ],
         ]);

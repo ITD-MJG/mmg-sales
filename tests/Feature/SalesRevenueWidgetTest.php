@@ -98,7 +98,7 @@ test('each breakdown row links to the orders it counts', function () {
 
         expect($query['filters'][$filter]['value'])->toBe((string) $id)
             ->and($query['filters']['order_month']['value'])->toBe('2026-03')
-            ->and($query['filters']['payment_status']['values'])->toContain('full', 'partial');
+            ->and($query['filters'])->not->toHaveKey('payment_status');
     }
 });
 
@@ -115,14 +115,39 @@ test('following a breakdown link opens exactly the orders it counted', function 
 
     $group = collect(Livewire::test(SalesRevenueWidget::class, marchFilters())
         ->set('dimension', 'sales_rep')
+        ->set('metric', 'paid')
         ->instance()
         ->getGroups())->first(fn (array $row): bool => (string) $row['key'] === (string) $sales->id);
+
+    parse_str((string) parse_url($group['url'], PHP_URL_QUERY), $query);
+
+    expect($query['filters']['payment_status']['values'])->toContain('full', 'partial');
 
     $this->get($group['url'])
         ->assertOk()
         ->assertSee($counted->order_number)
         ->assertDontSee($unpaid->order_number)
         ->assertDontSee($other->order_number);
+});
+
+test('the unassigned Total PO link opens the unpaid orders the amount includes', function () {
+    $paid = Order::factory()->create(['sales_id' => null, 'total_amount' => 300, 'order_date' => '2026-03-05']);
+    $unpaid = Order::factory()->create(['sales_id' => null, 'total_amount' => 900, 'order_date' => '2026-03-06']);
+
+    PaymentStatus::create(['order_id' => $paid->id, 'status' => 'full', 'amount' => 300, 'effective_date' => '2026-03-05']);
+
+    $widget = Livewire::test(SalesRevenueWidget::class, marchFilters())
+        ->set('dimension', 'sales_rep')
+        ->instance();
+
+    $group = collect($widget->getGroups())->first(fn (array $row): bool => $row['key'] === 'unassigned');
+
+    expect($group)->not->toBeNull();
+
+    $this->get($group['url'])
+        ->assertOk()
+        ->assertSee($paid->order_number)
+        ->assertSee($unpaid->order_number);
 });
 
 test('the unassigned bucket links to unassigned orders', function () {
