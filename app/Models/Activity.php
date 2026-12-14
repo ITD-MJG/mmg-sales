@@ -140,6 +140,11 @@ class Activity extends Model
         return $this->hasMany(ActivityComment::class)->latest();
     }
 
+    public function emails(): HasMany
+    {
+        return $this->hasMany(ActivityEmail::class)->latest('sent_at');
+    }
+
     /**
      * Whether the user is attached to this activity: the rep who logged it,
      * a listed attendee, the creator of the parent lead, or anyone attached
