@@ -236,3 +236,11 @@ it('exports one Activities sheet with a row per activity in chronological order'
         ->and($sheet->getCell('G2')->getValue())->toBe('Earlier visit')
         ->and($sheet->getCell('G3')->getValue())->toBe('Later visit');
 });
+
+it('shows the New Activity button to a user allowed to create activities', function () {
+    $this->user->removeRole('Super Admin');
+    $this->user->givePermissionTo(['view_any_activity', 'create_activity']);
+
+    livewire(ListActivities::class)
+        ->assertActionVisible('create');
+});

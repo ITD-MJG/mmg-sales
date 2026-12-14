@@ -8,7 +8,6 @@ use App\Services\ScopeResolver;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
-use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListActivities extends ListRecords
@@ -20,11 +19,6 @@ class ListActivities extends ListRecords
         return [
             CreateAction::make(),
         ];
-    }
-
-    public function getHeader(): ?View
-    {
-        return view('filament.resources.activities.export-download-poller');
     }
 
     /**
