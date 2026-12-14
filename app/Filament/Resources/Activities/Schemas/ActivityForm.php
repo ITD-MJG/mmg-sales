@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Activities\Schemas;
 
+use App\Filament\Resources\Activities\Pages\CreateActivity;
 use App\Filament\Resources\Leads\LeadResource;
 use App\Models\Activity;
 use App\Models\Contact;
@@ -13,6 +14,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -190,6 +192,14 @@ class ActivityForm
                                     ->options(fn ($get) => Contact::where('customer_id', $get('customer_id'))->where('status', 'active')->pluck('name', 'id'))
                                     ->searchable()
                                     ->preload()
+                                    ->live()
+                                    ->afterStateUpdated(function ($state, $set, $get): void {
+                                        $email = $state ? Contact::find($state)?->email : null;
+
+                                        if ($email && $get('type') === 'Email') {
+                                            $set('email.to', $email);
+                                        }
+                                    })
                                     ->visible(fn ($get) => $get('customer_id')),
                             ]),
                     ]),
@@ -312,6 +322,35 @@ class ActivityForm
                                             ->label('Feedback')->rows(2),
                                     ]),
                             ]),
+                    ]),
+
+                // Composed and sent from the create page; saved to activity_emails.
+                Section::make('Compose Email')
+                    ->columnSpanFull()
+                    ->columns(2)
+                    ->visible(fn ($get, $livewire) => $livewire instanceof CreateActivity && $get('type') === 'Email')
+                    ->schema([
+                        TextInput::make('email.to')
+                            ->label('To')
+                            ->email()
+                            ->required()
+                            ->maxLength(255),
+
+                        TextInput::make('email.cc')
+                            ->label('Cc')
+                            ->email()
+                            ->maxLength(255),
+
+                        TextInput::make('email.subject')
+                            ->label('Email Subject')
+                            ->required()
+                            ->maxLength(255)
+                            ->columnSpanFull(),
+
+                        RichEditor::make('email.body')
+                            ->label('Message')
+                            ->required()
+                            ->columnSpanFull(),
                     ]),
             ]);
     }

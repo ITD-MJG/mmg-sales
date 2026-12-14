@@ -50,6 +50,7 @@ class ActivityResource extends Resource
     {
         return [
             RelationManagers\CommentsRelationManager::class,
+            RelationManagers\EmailsRelationManager::class,
         ];
     }
 
