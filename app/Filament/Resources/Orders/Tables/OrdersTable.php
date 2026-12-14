@@ -20,6 +20,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -55,7 +56,8 @@ class OrdersTable
                 TextColumn::make('total_amount')
                     ->label('Net Sales')
                     ->money('IDR')
-                    ->sortable(),
+                    ->sortable()
+                    ->summarize(Sum::make()->label('Total')->money('IDR')),
                 TextColumn::make('order_items_sum_quantity')
                     ->label('Total Product')
                     ->sum('orderItems', 'quantity')
