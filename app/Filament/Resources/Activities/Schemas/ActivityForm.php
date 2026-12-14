@@ -9,10 +9,12 @@ use App\Models\Contact;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\ProofImage;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -22,6 +24,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ActivityForm
 {
@@ -201,6 +204,25 @@ class ActivityForm
                                         }
                                     })
                                     ->visible(fn ($get) => $get('customer_id')),
+
+                                FileUpload::make('messaging_proof')
+                                    ->label('Proof of Activity')
+                                    ->disk('public')
+                                    ->directory('activity-proofs')
+                                    ->acceptedFileTypes(['image/*', 'application/pdf'])
+                                    ->maxSize(5120)
+                                    ->saveUploadedFileUsing(function (FileUpload $component, TemporaryUploadedFile $file): ?string {
+                                        $path = $component->saveUploadedFile($file);
+
+                                        if ($path === null || ! str_starts_with((string) $file->getMimeType(), 'image/')) {
+                                            return $path;
+                                        }
+
+                                        return ProofImage::webp($path);
+                                    })
+                                    ->columnSpanFull()
+                                    ->visible(fn ($get) => $get('type') === 'Messaging')
+                                    ->required(fn ($get) => $get('type') === 'Messaging'),
                             ]),
                     ]),
 
@@ -211,7 +233,7 @@ class ActivityForm
 
                         Section::make('Interaction Details')
                             ->columns(2)
-                            ->visible(fn ($get) => in_array($get('type'), ['Online Meeting', 'In-person Meeting', 'Shared Meeting', 'Demo', 'Presentation']))
+                            ->visible(fn ($get) => in_array($get('type'), ['Online Meeting', 'In-person Meeting', 'Shared Meeting', 'Demo', 'Presentation', 'Messaging']))
                             ->schema([
                                 TextInput::make('location')
                                     ->columnSpanFull()
@@ -228,6 +250,7 @@ class ActivityForm
                                     ->options([
                                         'WhatsApp' => 'WhatsApp',
                                         'Telegram' => 'Telegram',
+                                        'SMS' => 'SMS',
                                         'Other' => 'Other',
                                     ])
                                     ->visible(fn ($get) => $get('type') === 'Messaging')

@@ -45,6 +45,7 @@ class Activity extends Model
         'follow_up_notes',
         'meeting_link',
         'messaging_platform',
+        'messaging_proof',
         'duration_minutes',
         'outcome',
         'activity_code',
