@@ -260,11 +260,12 @@ class ActivitiesTable
 
         $fileName = 'activities-export-'.now()->format('Y-m-d_His').'-'.Str::random(6).'.xlsx';
 
+        ExportActivitiesWorkbookJob::trackPending($fileName);
         ExportActivitiesWorkbookJob::dispatch($ids, Auth::id(), $fileName);
 
         Notification::make()
             ->title('Export queued')
-            ->body('We will notify you with a download link when the workbook is ready.')
+            ->body('Your download will start automatically when the workbook is ready. Keep this page open.')
             ->success()
             ->send();
     }
