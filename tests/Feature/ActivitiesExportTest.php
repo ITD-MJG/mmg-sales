@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Exports\ActivitiesExport;
-use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Filament\Resources\Activities\Pages\ListActivities;
+use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Models\Activity;
 use App\Models\Customer;
 use App\Models\Lead;
@@ -13,6 +13,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
@@ -80,7 +81,6 @@ it('queues only the filtered activities', function () {
             && Activity::whereKey($job->activityIds)->where('customer_id', $customer->id)->count() === 2;
     });
 });
-
 
 it('queues the export instead of generating the workbook in the request', function () {
     Queue::fake();
@@ -175,4 +175,25 @@ it('prunes export files older than seven days', function () {
 
     $disk->assertMissing($path);
     $disk->assertExists('exports/activities/new.xlsx');
+});
+
+it('exports one Activities sheet with a row per activity in chronological order', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->create(['is_active' => true]);
+    $later = Activity::factory()->create(['performed_at' => '2026-06-02 11:10:00', 'subject' => 'Later visit']);
+    $earlier = Activity::factory()->create(['performed_at' => '2026-05-19 15:00:00', 'subject' => 'Earlier visit']);
+    Activity::factory()->create(['subject' => 'Not requested']);
+
+    (new ExportActivitiesWorkbookJob([$later->id, $earlier->id], $user->id, 'single.xlsx'))->handle();
+
+    $book = IOFactory::load(Storage::disk('local')->path('exports/activities/single.xlsx'));
+    $sheet = $book->getSheetByName('Activities');
+
+    expect($book->getSheetNames())->toBe(['Activities'])
+        ->and($sheet->getHighestRow())->toBe(3)
+        ->and($sheet->getCell('A1')->getValue())->toBe('Date & Time')
+        ->and($sheet->getCell('G1')->getValue())->toBe('Subject')
+        ->and($sheet->getCell('G2')->getValue())->toBe('Earlier visit')
+        ->and($sheet->getCell('G3')->getValue())->toBe('Later visit');
 });

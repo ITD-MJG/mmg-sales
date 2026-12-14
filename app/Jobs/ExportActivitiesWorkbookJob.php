@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Exports\ActivitiesWorkbookExport;
+use App\Exports\ActivitiesExport;
 use App\Models\Activity;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -15,8 +15,8 @@ use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 /**
- * Builds the activities workbook off-request: one worksheet per activity takes
- * minutes at production volume and cannot run inside a 30s PHP request.
+ * Builds the single-sheet activities workbook off-request so large exports do
+ * not run inside the PHP request.
  */
 class ExportActivitiesWorkbookJob implements ShouldQueue
 {
@@ -48,7 +48,9 @@ class ExportActivitiesWorkbookJob implements ShouldQueue
         $path = self::directory().'/'.$this->fileName;
 
         Excel::store(
-            new ActivitiesWorkbookExport(Activity::query()->whereKey($this->activityIds)),
+            new ActivitiesExport(
+                Activity::query()->whereKey($this->activityIds)->orderBy('performed_at')->orderBy('id'),
+            ),
             $path,
             'local',
         );
