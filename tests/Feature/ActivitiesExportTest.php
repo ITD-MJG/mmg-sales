@@ -11,6 +11,7 @@ use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -134,7 +135,7 @@ it('does not queue an export when no activities match', function () {
     Queue::assertNothingPushed();
 });
 
-it('stores the workbook and notifies the requester with a download link', function () {
+it('stores the workbook and publishes a signed download link for the requester', function () {
     Storage::fake('local');
 
     $user = User::factory()->create(['is_active' => true]);
@@ -144,11 +145,49 @@ it('stores the workbook and notifies the requester with a download link', functi
 
     Storage::disk('local')->assertExists('exports/activities/activities-export-test.xlsx');
 
-    $notification = $user->notifications()->first();
-    expect($notification->data['title'])->toBe('Activities export ready')
-        ->and($notification->data['actions'][0]['url'])->toContain('activities-export-test.xlsx');
+    $url = Cache::get(ExportActivitiesWorkbookJob::readyKey($user->id, 'activities-export-test.xlsx'));
+    expect($url)->toContain('activities-export-test.xlsx')
+        ->and($user->notifications()->count())->toBe(0);
 
-    $this->get($notification->data['actions'][0]['url'])->assertOk();
+    $this->get($url)->assertOk();
+});
+
+it('hands each finished export to the requester page exactly once', function () {
+    ExportActivitiesWorkbookJob::trackPending('done.xlsx');
+    ExportActivitiesWorkbookJob::trackPending('slow.xlsx');
+    Cache::put(ExportActivitiesWorkbookJob::readyKey($this->user->id, 'done.xlsx'), 'https://example.test/done.xlsx');
+
+    expect(ExportActivitiesWorkbookJob::collectReadyDownloads($this->user->id))->toBe(['https://example.test/done.xlsx'])
+        ->and(ExportActivitiesWorkbookJob::hasPendingDownloads())->toBeTrue()
+        ->and(ExportActivitiesWorkbookJob::collectReadyDownloads($this->user->id))->toBe([]);
+
+    Cache::put(ExportActivitiesWorkbookJob::readyKey($this->user->id, 'slow.xlsx'), 'https://example.test/slow.xlsx');
+
+    expect(ExportActivitiesWorkbookJob::collectReadyDownloads($this->user->id))->toBe(['https://example.test/slow.xlsx'])
+        ->and(ExportActivitiesWorkbookJob::hasPendingDownloads())->toBeFalse();
+});
+
+it('stops waiting for exports that failed or never reported back', function () {
+    ExportActivitiesWorkbookJob::trackPending('broken.xlsx');
+    (new ExportActivitiesWorkbookJob([999], $this->user->id, 'broken.xlsx'))->failed(new \RuntimeException('boom'));
+
+    expect(ExportActivitiesWorkbookJob::collectReadyDownloads($this->user->id))->toBe([])
+        ->and(ExportActivitiesWorkbookJob::hasPendingDownloads())->toBeFalse();
+
+    ExportActivitiesWorkbookJob::trackPending('lost.xlsx');
+    $this->travel(21)->minutes();
+
+    expect(ExportActivitiesWorkbookJob::collectReadyDownloads($this->user->id))->toBe([])
+        ->and(ExportActivitiesWorkbookJob::hasPendingDownloads())->toBeFalse();
+});
+
+it('starts the browser download when a polled export is ready', function () {
+    ExportActivitiesWorkbookJob::trackPending('ready.xlsx');
+    Cache::put(ExportActivitiesWorkbookJob::readyKey($this->user->id, 'ready.xlsx'), 'https://example.test/ready.xlsx');
+
+    $component = livewire(ListActivities::class)->call('downloadReadyExports');
+
+    expect($component->effects['xjs'][0]['expression'])->toContain('"https:\/\/example.test\/ready.xlsx"', '.click()');
 });
 
 it('notifies the requester when the export fails', function () {

@@ -3,10 +3,12 @@
 namespace App\Filament\Resources\Activities\Pages;
 
 use App\Filament\Resources\Activities\ActivityResource;
+use App\Jobs\ExportActivitiesWorkbookJob;
 use App\Services\ScopeResolver;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListActivities extends ListRecords
@@ -18,6 +20,22 @@ class ListActivities extends ListRecords
         return [
             CreateAction::make(),
         ];
+    }
+
+    public function getHeader(): ?View
+    {
+        return view('filament.resources.activities.export-download-poller');
+    }
+
+    /**
+     * Polled while a queued export is pending: opens the browser download for
+     * each workbook that finished.
+     */
+    public function downloadReadyExports(): void
+    {
+        foreach (ExportActivitiesWorkbookJob::collectReadyDownloads(auth()->id()) as $url) {
+            $this->js('const a = document.createElement("a"); a.href = '.json_encode($url).'; a.download = ""; document.body.appendChild(a); a.click(); a.remove();');
+        }
     }
 
     public function getTabs(): array
