@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Leads\RelationManagers;
 
+use App\Filament\Resources\Activities\ActivityResource;
 use App\Filament\Resources\Activities\Schemas\ActivityInfolist;
 use Carbon\Carbon;
 use Filament\Actions\ViewAction;
@@ -88,8 +89,7 @@ class ActivitiesRelationManager extends RelationManager
             ])
             ->recordActions([
                 ViewAction::make()
-                    ->modalHeading(fn ($record): string => $record->subject)
-                    ->modalWidth('7xl'),
+                    ->url(fn ($record): string => ActivityResource::getUrl('view', ['record' => $record])),
             ])
             ->defaultSort('performed_at', 'desc');
     }

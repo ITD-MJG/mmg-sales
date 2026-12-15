@@ -443,3 +443,59 @@ test('principal and marketing grouping fall back to the product principal', func
         ->and(collect($service->breakdown('marketing', 'total'))->pluck('label')->all())
         ->toBe(['Fallback Marketer']);
 });
+
+test('sales supervisor falls back to the supervisor in the rep unit when the leader is not one', function () {
+    PermissionRole::findOrCreate(RoleEnum::AreaSalesManager->value, 'web');
+    $department = Department::factory()->create(['name' => Department::SALES]);
+    $director = User::factory()->create();
+    $supervisor = User::factory()->create(['department_id' => $department->id, 'name' => 'Unit Supervisor']);
+    $supervisor->assignRole(RoleEnum::AreaSalesManager->value);
+
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $director->id]);
+    $supervisor->update(['org_unit_id' => $unit->id]);
+    $rep = User::factory()->create(['org_unit_id' => $unit->id]);
+
+    paidOrder($rep, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
+        'principal_id' => Principal::factory(),
+        'end_customer_id' => Customer::factory(),
+    ]);
+
+    $breakdown = (new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-01-01'),
+        Carbon::parse('2026-12-31'),
+        null,
+        false,
+    ))->breakdown('sales_supervisor', 'total');
+
+    expect($breakdown)->toContainEqual([
+        'key' => (string) $supervisor->id,
+        'label' => 'Unit Supervisor',
+        'value' => 1000.0,
+    ]);
+});
+
+test('regional sales managers do not count as sales supervisors', function () {
+    PermissionRole::findOrCreate(RoleEnum::RegionalSalesManager->value, 'web');
+    $department = Department::factory()->create(['name' => Department::SALES]);
+    $regionalManager = User::factory()->create(['department_id' => $department->id]);
+    $regionalManager->assignRole(RoleEnum::RegionalSalesManager->value);
+    $regionalManager->update(['org_unit_id' => OrgUnit::factory()->create()->id]);
+
+    paidOrder($regionalManager, 1000.0, [['status' => 'full', 'amount' => 1000.0]], [
+        'principal_id' => Principal::factory(),
+        'end_customer_id' => Customer::factory(),
+    ]);
+
+    $breakdown = (new SalesRevenueByInvoiceService(
+        Carbon::parse('2026-01-01'),
+        Carbon::parse('2026-12-31'),
+        null,
+        false,
+    ))->breakdown('sales_supervisor', 'total');
+
+    expect($breakdown)->toContainEqual([
+        'key' => 'unassigned',
+        'label' => 'Unassigned',
+        'value' => 1000.0,
+    ]);
+});

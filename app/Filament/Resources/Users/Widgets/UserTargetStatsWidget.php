@@ -32,6 +32,10 @@ class UserTargetStatsWidget extends StatsOverviewWidget
             ? ($data->totalOrderValue / $data->totalTarget) * 100
             : 0;
 
+        $leadAchievement = $data->totalTarget > 0
+            ? ($data->totalLeadValue / $data->totalTarget) * 100
+            : 0;
+
         return [
             Stat::make('Total Target', $formatter->formatCurrency($data->totalTarget, 'IDR'))
                 ->description(now()->year.' target'),
@@ -43,6 +47,9 @@ class UserTargetStatsWidget extends StatsOverviewWidget
                     $achievement >= 75 => 'warning',
                     default => 'danger',
                 }),
+
+            Stat::make('Total Leads', $formatter->formatCurrency($data->totalLeadValue, 'IDR'))
+                ->description(number_format($leadAchievement, 1).'% of target'),
         ];
     }
 }
