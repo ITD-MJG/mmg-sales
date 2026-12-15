@@ -231,10 +231,13 @@ it('exports one Activities sheet with a row per activity in chronological order'
 
     expect($book->getSheetNames())->toBe(['Activities'])
         ->and($sheet->getHighestRow())->toBe(3)
-        ->and($sheet->getCell('A1')->getValue())->toBe('Date & Time')
-        ->and($sheet->getCell('G1')->getValue())->toBe('Subject')
-        ->and($sheet->getCell('G2')->getValue())->toBe('Earlier visit')
-        ->and($sheet->getCell('G3')->getValue())->toBe('Later visit');
+        ->and($sheet->getCell('A1')->getValue())->toBe('No')
+        ->and($sheet->getCell('A2')->getValue())->toBe(1)
+        ->and($sheet->getCell('A3')->getValue())->toBe(2)
+        ->and($sheet->getCell('B1')->getValue())->toBe('Date & Time')
+        ->and($sheet->getCell('H1')->getValue())->toBe('Subject')
+        ->and($sheet->getCell('H2')->getValue())->toBe('Earlier visit')
+        ->and($sheet->getCell('H3')->getValue())->toBe('Later visit');
 });
 
 it('shows the New Activity button to a user allowed to create activities', function () {

@@ -10,7 +10,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 
 class ActivityInfolist
 {
@@ -67,13 +66,6 @@ class ActivityInfolist
                                     ->placeholder('-'),
                                 TextEntry::make('messaging_platform')
                                     ->placeholder('-'),
-                                TextEntry::make('messaging_proof')
-                                    ->label('Proof of Activity')
-                                    ->formatStateUsing(fn ($state) => $state ? basename($state) : null)
-                                    ->url(fn ($state) => $state ? Storage::disk('public')->url($state) : null)
-                                    ->openUrlInNewTab()
-                                    ->placeholder('-')
-                                    ->visible(fn ($record) => filled($record->messaging_proof)),
                                 TextEntry::make('outcome')
                                     ->badge()
                                     ->color(fn ($state): string => match ($state) {

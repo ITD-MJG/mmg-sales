@@ -1,9 +1,11 @@
 <?php
 
 use App\DTOs\ReportFilterData;
+use App\DTOs\TargetReportData;
 use App\Models\Customer;
 use App\Models\Opportunity;
 use App\Models\Order;
+use App\Models\PaymentStatus;
 use App\Models\Target;
 use App\Models\User;
 use App\Services\Reports\TargetReportService;
@@ -126,7 +128,7 @@ it('scopes targets and order value to the selected sales representative', functi
         'order_date' => Carbon::now()->startOfYear()->addDays(3)->format('Y-m-d'),
     ]);
 
-    $result = (new TargetReportService)->generate(yearlyTargetFilters(["userId" => $mine->id]));
+    $result = (new TargetReportService)->generate(yearlyTargetFilters(['userId' => $mine->id]));
 
     expect($result->totalTarget)->toBe(1000000.0);
     expect($result->totalOrderValue)->toBe(300000.0);
@@ -160,7 +162,26 @@ it('survives a cache round trip on the serializing store', function () {
     $first = $service->generate($filters);
     $second = $service->generate($filters);
 
-    expect($second)->toBeInstanceOf(\App\DTOs\TargetReportData::class)
+    expect($second)->toBeInstanceOf(TargetReportData::class)
         ->and($second->totalTarget)->toBe($first->totalTarget)
         ->and($second->monthlyComparison)->toHaveCount(12);
+});
+
+it('reports paid value per month next to total orders', function () {
+    $user = User::factory()->create();
+    $month = Carbon::now()->startOfYear()->addDays(5);
+
+    $paid = Order::factory()->create(['created_by' => $user->id, 'total_amount' => 1000, 'order_date' => $month]);
+    $unpaid = Order::factory()->create(['created_by' => $user->id, 'total_amount' => 500, 'order_date' => $month]);
+
+    foreach ([['partial', 300], ['full', 200]] as [$status, $amount]) {
+        PaymentStatus::create(['order_id' => $paid->id, 'status' => $status, 'amount' => $amount, 'effective_date' => $month]);
+    }
+    PaymentStatus::create(['order_id' => $unpaid->id, 'status' => 'pending', 'amount' => 0, 'effective_date' => $month]);
+
+    $january = (new TargetReportService)->generate(yearlyTargetFilters(['userId' => $user->id]))
+        ->monthlyComparison->firstWhere('month', 1);
+
+    expect($january['order_value'])->toBe(1500.0)
+        ->and($january['paid_value'])->toBe(500.0);
 });
