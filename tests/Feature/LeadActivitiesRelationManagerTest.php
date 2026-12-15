@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Activities\ActivityResource;
 use App\Filament\Resources\Leads\Pages\ViewLead;
 use App\Filament\Resources\Leads\RelationManagers\ActivitiesRelationManager;
 use App\Models\Activity;
@@ -41,19 +42,16 @@ it('lists the activities of the lead without an activity code column', function 
         ->assertTableColumnExists('performed_at');
 });
 
-it('shows the activity detail infolist in the view modal', function () {
+it('links the view action to the activity view page', function () {
     $lead = Lead::factory()->create();
-    $activity = Activity::factory()->forLead($lead)->create([
-        'subject' => 'Quarterly review meeting',
-        'location' => 'Jakarta Head Office',
-        'stakeholder_feedback' => 'Wants a follow-up demo next month',
-    ]);
+    $activity = Activity::factory()->forLead($lead)->create();
 
     leadActivitiesRelationManager($lead)
-        ->mountTableAction('view', $activity)
-        ->assertSchemaComponentStateSet('subject', 'Quarterly review meeting')
-        ->assertSchemaComponentStateSet('location', 'Jakarta Head Office')
-        ->assertSchemaComponentStateSet('stakeholder_feedback', 'Wants a follow-up demo next month');
+        ->assertTableActionHasUrl(
+            'view',
+            ActivityResource::getUrl('view', ['record' => $activity]),
+            $activity,
+        );
 });
 
 it('shows schedule and meeting note columns instead of the customer column', function () {
