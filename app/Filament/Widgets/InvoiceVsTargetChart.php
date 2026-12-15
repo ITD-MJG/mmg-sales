@@ -20,7 +20,7 @@ class InvoiceVsTargetChart extends ChartWidget
 {
     protected ?string $heading = 'Invoice vs Target';
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 2;
 
     protected static bool $isLazy = false;
 
