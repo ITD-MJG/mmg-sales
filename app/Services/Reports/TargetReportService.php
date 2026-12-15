@@ -32,9 +32,10 @@ class TargetReportService
 
         $targets = $this->targetsByMonth($filters, $months);
         $leadValues = $this->leadValueByMonth($filters);
-        $orderValues = $this->orderValueByMonth($filters);
+        $orderValues = $this->orderValueByMonth($filters, 'total_amount');
+        $paidValues = $this->orderValueByMonth($filters, 'COALESCE('.Order::paidAmountSubquery().', 0)');
 
-        $monthlyComparison = $months->map(function (array $month) use ($targets, $leadValues, $orderValues): array {
+        $monthlyComparison = $months->map(function (array $month) use ($targets, $leadValues, $orderValues, $paidValues): array {
             $key = $month['key'];
 
             return [
@@ -44,6 +45,7 @@ class TargetReportService
                 'target' => (float) ($targets[$key] ?? 0),
                 'lead_value' => (float) ($leadValues[$key] ?? 0),
                 'order_value' => (float) ($orderValues[$key] ?? 0),
+                'paid_value' => (float) ($paidValues[$key] ?? 0),
             ];
         });
 
@@ -149,7 +151,7 @@ class TargetReportService
     /**
      * @return array<string, float>
      */
-    private function orderValueByMonth(ReportFilterData $filters): array
+    private function orderValueByMonth(ReportFilterData $filters, string $valueExpression): array
     {
         $query = Order::query()
             ->whereBetween('order_date', [$filters->startDate, $filters->endDate])
@@ -165,7 +167,7 @@ class TargetReportService
         return $this->monthlyTotals(
             PrincipalScopeService::applyToOrders($query, $filters->principalIds),
             'order_date',
-            'total_amount',
+            $valueExpression,
         );
     }
 

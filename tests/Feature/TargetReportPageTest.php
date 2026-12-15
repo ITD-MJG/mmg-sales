@@ -67,7 +67,8 @@ it('builds target vs lead datasets from targets and opportunities', function () 
 
     Livewire::test(TargetVsOrderWidget::class)
         ->assertSuccessful()
-        ->assertSee('Order Value');
+        ->assertSee('Total Orders')
+        ->assertSee('Paid');
 
     Livewire::test(TargetReportStatsWidget::class)
         ->assertSuccessful()

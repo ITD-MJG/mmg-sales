@@ -17,6 +17,8 @@ class ActivitiesExport implements FromQuery, ShouldAutoSize, WithHeadings, WithM
 
     protected ?string $title = 'Activities';
 
+    protected int $rowNumber = 0;
+
     public function __construct($query = null, ?string $title = null)
     {
         $this->query = $query ?? Activity::query();
@@ -38,6 +40,7 @@ class ActivitiesExport implements FromQuery, ShouldAutoSize, WithHeadings, WithM
     public function headings(): array
     {
         return [
+            'No',
             'Date & Time',
             'Type',
             'Sales Rep',
@@ -67,6 +70,7 @@ class ActivitiesExport implements FromQuery, ShouldAutoSize, WithHeadings, WithM
     public function map($activity): array
     {
         return [
+            ++$this->rowNumber,
             $activity->performed_at?->format('d M Y H:i') ?? '-',
             $activity->type,
             $activity->user?->name ?? '-',

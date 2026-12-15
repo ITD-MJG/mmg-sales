@@ -13,6 +13,7 @@ class TargetVsOrderWidget extends ChartWidget
     use InteractsWithPageFilters;
 
     protected ?string $heading = 'Target vs Order';
+
     protected int|string|array $columnSpan = 1;
 
     public function getData(): array
@@ -31,10 +32,17 @@ class TargetVsOrderWidget extends ChartWidget
                     'borderWidth' => 2,
                 ],
                 [
-                    'label' => 'Order Value',
+                    'label' => 'Total Orders',
                     'data' => $data->monthlyComparison->pluck('order_value')->toArray(),
                     'backgroundColor' => 'rgba(16, 185, 129, 0.8)',
                     'borderColor' => 'rgb(16, 185, 129)',
+                    'borderWidth' => 2,
+                ],
+                [
+                    'label' => 'Paid',
+                    'data' => $data->monthlyComparison->pluck('paid_value')->toArray(),
+                    'backgroundColor' => 'rgba(245, 158, 11, 0.8)',
+                    'borderColor' => 'rgb(245, 158, 11)',
                     'borderWidth' => 2,
                 ],
             ],
