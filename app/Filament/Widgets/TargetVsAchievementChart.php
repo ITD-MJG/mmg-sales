@@ -21,7 +21,7 @@ class TargetVsAchievementChart extends ChartWidget
 {
     protected ?string $heading = 'Order vs Target';
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 2;
 
     protected static bool $isLazy = false;
 
