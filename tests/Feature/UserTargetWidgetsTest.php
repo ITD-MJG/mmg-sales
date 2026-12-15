@@ -47,6 +47,7 @@ it("shows the viewed user's target and order value", function () {
         ->assertSuccessful()
         ->assertSee('Total Target')
         ->assertSee('Order Value')
+        ->assertSee('Total Leads')
         ->assertSee('1.000.000')
         ->assertDontSee('9.000.000');
 
