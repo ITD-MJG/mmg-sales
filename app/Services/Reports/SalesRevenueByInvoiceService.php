@@ -25,6 +25,9 @@ final class SalesRevenueByInvoiceService
     /** @var array<int, string>|null */
     private ?array $territoryNames = null;
 
+    /** @var array<int, User>|null */
+    private ?array $supervisorsByUnit = null;
+
     use HasVisibilityScope;
 
     public const DIMENSIONS = [
@@ -164,9 +167,35 @@ final class SalesRevenueByInvoiceService
             return $sales;
         }
 
-        $leader = $sales?->orgUnit?->leader;
+        $unit = $sales?->orgUnit;
 
-        return $this->isSalesSupervisor($leader) ? $leader : null;
+        if ($unit === null) {
+            return null;
+        }
+
+        if ($this->isSalesSupervisor($unit->leader)) {
+            return $unit->leader;
+        }
+
+        $this->supervisorsByUnit ??= $this->loadSupervisorsByUnit();
+
+        return $this->supervisorsByUnit[$unit->id] ?? null;
+    }
+
+    /**
+     * @return array<int, User>
+     */
+    private function loadSupervisorsByUnit(): array
+    {
+        return User::query()
+            ->whereNotNull('org_unit_id')
+            ->with(['department', 'roles'])
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (User $user): bool => $this->isSalesSupervisor($user))
+            ->unique('org_unit_id')
+            ->mapWithKeys(fn (User $user): array => [$user->org_unit_id => $user])
+            ->all();
     }
 
     /**
@@ -206,7 +235,6 @@ final class SalesRevenueByInvoiceService
             Role::SalesSupervisorClinicalDiagnostic->value,
             Role::SalesSupervisorLifeScience->value,
             Role::AreaSalesManager->value,
-            Role::RegionalSalesManager->value,
         ]);
     }
 
