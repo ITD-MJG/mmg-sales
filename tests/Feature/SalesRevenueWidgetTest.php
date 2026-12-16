@@ -296,3 +296,39 @@ test('the sales dashboard hosts the widget with a period filter form', function 
         ->assertSee('Month')
         ->assertSee('Year');
 });
+
+test('the unassigned Sales Supervisor link shows only orders with no resolved supervisor', function () {
+    $department = Department::factory()->create(['name' => Department::SALES]);
+    $manager = User::factory()->create(['department_id' => $department->id]);
+    $manager->assignRole(RoleEnum::AreaSalesManager->value);
+    $unit = OrgUnit::factory()->create(['leader_user_id' => $manager->id]);
+    $rep = User::factory()->create(['department_id' => $department->id, 'org_unit_id' => $unit->id]);
+    $assigned = Order::factory()->create(['sales_id' => $rep->id, 'total_amount' => 400, 'order_date' => '2026-03-05']);
+
+    $orphanRep = User::factory()->create(['department_id' => $department->id]);
+    $unassigned = Order::factory()->create(['sales_id' => $orphanRep->id, 'total_amount' => 600, 'order_date' => '2026-03-06']);
+    $noSales = Order::factory()->create(['sales_id' => null, 'total_amount' => 100, 'order_date' => '2026-03-07']);
+
+    $groups = collect(Livewire::test(SalesRevenueWidget::class, marchFilters())
+        ->set('dimension', 'sales_supervisor')
+        ->instance()
+        ->getGroups());
+
+    $assignedGroup = $groups->first(fn (array $group): bool => (string) $group['key'] === (string) $manager->id);
+    $unassignedGroup = $groups->first(fn (array $group): bool => $group['key'] === 'unassigned');
+
+    expect($assignedGroup)->not->toBeNull()
+        ->and($unassignedGroup)->not->toBeNull();
+
+    $this->get($assignedGroup['url'])
+        ->assertOk()
+        ->assertSee($assigned->order_number)
+        ->assertDontSee($unassigned->order_number)
+        ->assertDontSee($noSales->order_number);
+
+    $this->get($unassignedGroup['url'])
+        ->assertOk()
+        ->assertSee($unassigned->order_number)
+        ->assertSee($noSales->order_number)
+        ->assertDontSee($assigned->order_number);
+});

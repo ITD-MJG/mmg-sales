@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role as RoleEnum;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Models\Customer;
+use App\Models\Department;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrgUnit;
@@ -69,8 +71,11 @@ it('filters orders by territory through the sales rep', function () {
 });
 
 it('filters orders by sales supervisor through the sales rep', function () {
-    $supervisor = User::factory()->create();
-    $otherSupervisor = User::factory()->create();
+    $department = Department::factory()->create(['name' => Department::SALES]);
+    $supervisor = User::factory()->create(['department_id' => $department->id]);
+    $supervisor->assignRole(RoleEnum::AreaSalesManager->value);
+    $otherSupervisor = User::factory()->create(['department_id' => $department->id]);
+    $otherSupervisor->assignRole(RoleEnum::AreaSalesManager->value);
 
     $supervisedUnit = OrgUnit::factory()->create(['leader_user_id' => $supervisor->id]);
     $otherUnit = OrgUnit::factory()->create(['leader_user_id' => $otherSupervisor->id]);

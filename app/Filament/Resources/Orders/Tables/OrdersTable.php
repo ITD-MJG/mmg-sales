@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Orders\Tables;
 
-use App\Enums\Role as RoleEnum;
 use App\Filament\Actions\UpdateDeliveryAction;
 use App\Filament\Actions\UpdatePaymentAction;
 use App\Filament\Traits\HasVisibilityScope;
@@ -14,6 +13,7 @@ use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
 use App\Services\OrgScopeService;
+use App\Services\SalesSupervisorResolver;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -230,17 +230,15 @@ class OrdersTable
                     ->label('Sales Supervisor')
                     ->searchable()
                     ->options(fn (): array => ['unassigned' => 'Unassigned'] + User::query()
-                        ->whereHas('roles', fn (Builder $roles): Builder => $roles->whereIn('name', [
-                            RoleEnum::SalesSupervisorClinicalDiagnostic->value,
-                            RoleEnum::SalesSupervisorLifeScience->value,
-                        ]))
+                        ->whereHas('department', fn (Builder $department): Builder => $department->where('name', Department::SALES))
+                        ->whereHas('roles', fn (Builder $roles): Builder => $roles->whereIn('name', SalesSupervisorResolver::ROLES))
                         ->orderBy('name')
                         ->pluck('name', 'id')
                         ->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? ($data['value'] === 'unassigned'
                             ? self::unassignedSalesSupervisor($query)
-                            : $query->whereHas('sales.orgUnit', fn (Builder $unit): Builder => $unit->where('leader_user_id', $data['value'])))
+                            : $query->whereIn('orders.sales_id', (new SalesSupervisorResolver)->salesUserIdsFor((int) $data['value'])))
                         : $query),
 
                 SelectFilter::make('customer_id')
@@ -419,21 +417,7 @@ class OrdersTable
     {
         return $query->where(fn (Builder $order): Builder => $order
             ->whereNull('orders.sales_id')
-            ->orWhereDoesntHave('sales', function (Builder $sales): void {
-                $sales->where(fn (Builder $candidate): Builder => $candidate
-                    ->where(fn (Builder $supervisor): Builder => self::whereSalesSupervisor($supervisor))
-                    ->orWhereHas('orgUnit.leader', fn (Builder $leader): Builder => self::whereSalesSupervisor($leader)));
-            }));
-    }
-
-    private static function whereSalesSupervisor(Builder $query): Builder
-    {
-        return $query
-            ->whereHas('department', fn (Builder $department): Builder => $department->where('name', Department::SALES))
-            ->whereHas('roles', fn (Builder $roles): Builder => $roles->whereIn('name', [
-                RoleEnum::SalesSupervisorClinicalDiagnostic->value,
-                RoleEnum::SalesSupervisorLifeScience->value,
-            ]));
+            ->orWhereIn('orders.sales_id', (new SalesSupervisorResolver)->salesUserIdsFor(null)));
     }
 
     private static function unassignedCustomer(Builder $query): Builder

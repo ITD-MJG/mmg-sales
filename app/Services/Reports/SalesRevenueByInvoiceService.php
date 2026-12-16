@@ -2,10 +2,9 @@
 
 namespace App\Services\Reports;
 
-use App\Enums\Role;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Traits\HasVisibilityScope;
-use App\Models\Department;
+
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrgUnit;
@@ -13,6 +12,7 @@ use App\Models\Principal;
 use App\Models\Territory;
 use App\Models\User;
 use App\Services\PrincipalScopeService;
+use App\Services\SalesSupervisorResolver;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -25,8 +25,7 @@ final class SalesRevenueByInvoiceService
     /** @var array<int, string>|null */
     private ?array $territoryNames = null;
 
-    /** @var array<int, User>|null */
-    private ?array $supervisorsByUnit = null;
+    private SalesSupervisorResolver $supervisorResolver;
 
     use HasVisibilityScope;
 
@@ -40,8 +39,9 @@ final class SalesRevenueByInvoiceService
         private CarbonInterface $startDate,
         private CarbonInterface $endDate,
         private ?User $user = null,
-    ) {}
-
+    ) {
+        $this->supervisorResolver = new SalesSupervisorResolver;
+    }
     /**
      * @return list<array{key: string, label: string, value: float}>
      */
@@ -161,41 +161,7 @@ final class SalesRevenueByInvoiceService
 
     private function salesSupervisorFor(Order $order): ?User
     {
-        $sales = $order->sales;
-
-        if ($this->isSalesSupervisor($sales)) {
-            return $sales;
-        }
-
-        $unit = $sales?->orgUnit;
-
-        if ($unit === null) {
-            return null;
-        }
-
-        if ($this->isSalesSupervisor($unit->leader)) {
-            return $unit->leader;
-        }
-
-        $this->supervisorsByUnit ??= $this->loadSupervisorsByUnit();
-
-        return $this->supervisorsByUnit[$unit->id] ?? null;
-    }
-
-    /**
-     * @return array<int, User>
-     */
-    private function loadSupervisorsByUnit(): array
-    {
-        return User::query()
-            ->whereNotNull('org_unit_id')
-            ->with(['department', 'roles'])
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (User $user): bool => $this->isSalesSupervisor($user))
-            ->unique('org_unit_id')
-            ->mapWithKeys(fn (User $user): array => [$user->org_unit_id => $user])
-            ->all();
+        return $this->supervisorResolver->resolve($order->sales);
     }
 
     /**
@@ -225,18 +191,6 @@ final class SalesRevenueByInvoiceService
         return $name === null ? null : ['id' => $territoryId, 'name' => $name];
     }
 
-    private function isSalesSupervisor(?User $user): bool
-    {
-        if ($user === null || $user->department?->name !== Department::SALES) {
-            return false;
-        }
-
-        return $user->hasAnyRole([
-            Role::SalesSupervisorClinicalDiagnostic->value,
-            Role::SalesSupervisorLifeScience->value,
-            Role::AreaSalesManager->value,
-        ]);
-    }
 
     /**
      * @return array<string, array{label: string, weight: float}>
