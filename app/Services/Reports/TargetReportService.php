@@ -4,7 +4,7 @@ namespace App\Services\Reports;
 
 use App\DTOs\ReportFilterData;
 use App\DTOs\TargetReportData;
-use App\Models\Opportunity;
+use App\Models\Lead;
 use App\Models\Order;
 use App\Models\Target;
 use App\Models\User;
@@ -96,17 +96,10 @@ class TargetReportService
 
         $query = Target::query()->whereIn('year', $years);
 
-        if ($filters->userId) {
-            // Picking a manager reports the book they carry, not the row they
-            // used to type for themselves.
-            $picked = User::find($filters->userId);
+        $ownerIds = $this->ownerIds($filters);
 
-            $query->whereIn(
-                'user_id',
-                $picked ? TargetScopeService::ownerIdsFor($picked) : [$filters->userId],
-            );
-        } elseif (! empty($filters->userIds)) {
-            $query->whereIn('user_id', $filters->userIds);
+        if ($ownerIds !== null) {
+            $query->whereIn('user_id', $ownerIds);
         } else {
             // Unfiltered means the whole company: a manager's row would be
             // counted on top of the reps whose numbers it already is.
@@ -135,14 +128,20 @@ class TargetReportService
      */
     private function leadValueByMonth(ReportFilterData $filters): array
     {
-        $query = Opportunity::query()
+        $ownerIds = $this->ownerIds($filters);
+
+        // A lead belongs to its creator and to every collaborator it was handed
+        // to, the same contract the dashboard reads leads by.
+        $query = Lead::query()
             ->whereBetween('created_at', [$filters->startDate, $filters->endDate])
-            ->when($filters->userId, fn (Builder $q) => $q->where('created_by', $filters->userId))
-            ->when(! empty($filters->userIds), fn (Builder $q) => $q->whereIn('created_by', $filters->userIds))
+            ->when($ownerIds !== null, fn (Builder $q) => $q->where(function (Builder $owned) use ($ownerIds): void {
+                $owned->whereIn('created_by', $ownerIds)
+                    ->orWhereHas('collaborators', fn (Builder $collaborators): Builder => $collaborators->whereIn('users.id', $ownerIds));
+            }))
             ->when($filters->customerId, fn (Builder $q) => $q->where('customer_id', $filters->customerId));
 
         return $this->monthlyTotals(
-            PrincipalScopeService::applyToOpportunities($query, $filters->principalIds),
+            PrincipalScopeService::applyToLeads($query, $filters->principalIds),
             'created_at',
             'estimated_revenue',
         );
@@ -153,22 +152,43 @@ class TargetReportService
      */
     private function orderValueByMonth(ReportFilterData $filters, string $valueExpression): array
     {
+        $ownerIds = $this->ownerIds($filters);
+
+        // Attributed by `sales_id`, never `created_by`: orders arrive from a
+        // spreadsheet import one administrator runs, so the creator column
+        // credits every order to the importer instead of the rep who sold it.
         $query = Order::query()
             ->whereBetween('order_date', [$filters->startDate, $filters->endDate])
-            ->when($filters->userId, fn (Builder $q) => $q->where('created_by', $filters->userId))
-            ->when(! empty($filters->userIds), fn (Builder $q) => $q->whereIn('created_by', $filters->userIds))
+            ->when($ownerIds !== null, fn (Builder $q) => $q->whereIn('sales_id', $ownerIds))
             ->when($filters->principalId, fn (Builder $q) => $q->where('principal_id', $filters->principalId))
             ->when($filters->distributorId, fn (Builder $q) => $q->where('distributor_id', $filters->distributorId))
             ->when($filters->customerId, fn (Builder $q) => $q->where('end_customer_id', $filters->customerId))
-            ->when($filters->territoryId, fn (Builder $q) => $q
-                ->leftJoin('users', 'orders.created_by', '=', 'users.id')
-                ->whereIn('users.id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId)));
+            ->when($filters->territoryId, fn (Builder $q) => $q->whereIn('sales_id', OrgScopeService::userIdsInTerritory((int) $filters->territoryId)));
 
         return $this->monthlyTotals(
             PrincipalScopeService::applyToOrders($query, $filters->principalIds),
             'order_date',
             $valueExpression,
         );
+    }
+
+    /**
+     * The users whose numbers this report adds up, or null for the whole
+     * company. Picking a manager reports the book they carry (their team's
+     * reps), so a manager's target is read against the team's leads and orders
+     * rather than the few they entered themselves.
+     *
+     * @return list<int>|null
+     */
+    private function ownerIds(ReportFilterData $filters): ?array
+    {
+        if ($filters->userId) {
+            $picked = User::find($filters->userId);
+
+            return $picked ? TargetScopeService::ownerIdsFor($picked) : [(int) $filters->userId];
+        }
+
+        return empty($filters->userIds) ? null : array_map('intval', $filters->userIds);
     }
 
     /**
