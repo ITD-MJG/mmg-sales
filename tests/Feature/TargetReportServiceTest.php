@@ -3,7 +3,7 @@
 use App\DTOs\ReportFilterData;
 use App\DTOs\TargetReportData;
 use App\Models\Customer;
-use App\Models\Opportunity;
+use App\Models\Lead;
 use App\Models\Order;
 use App\Models\PaymentStatus;
 use App\Models\Target;
@@ -49,17 +49,17 @@ it('leaves months without a target row at zero', function () {
     expect($result->totalTarget)->toBe(500000.0);
 });
 
-it('sums estimated revenue of opportunities created in each month', function () {
+it('sums estimated revenue of leads created in each month', function () {
     $user = User::factory()->create();
     $customer = Customer::factory()->create(['type' => 'hospital_clinic']);
 
-    Opportunity::factory()->create([
+    Lead::factory()->create([
         'customer_id' => $customer->id,
         'created_by' => $user->id,
         'estimated_revenue' => 750000,
         'created_at' => Carbon::now()->startOfYear()->addDays(5),
     ]);
-    Opportunity::factory()->create([
+    Lead::factory()->create([
         'customer_id' => $customer->id,
         'created_by' => $user->id,
         'estimated_revenue' => 250000,
@@ -75,12 +75,12 @@ it('sums order total_amount in each month', function () {
     $user = User::factory()->create();
 
     Order::factory()->create([
-        'created_by' => $user->id,
+        'sales_id' => $user->id,
         'total_amount' => 4000000,
         'order_date' => Carbon::now()->startOfYear()->addDays(3)->format('Y-m-d'),
     ]);
     Order::factory()->create([
-        'created_by' => $user->id,
+        'sales_id' => $user->id,
         'total_amount' => 6000000,
         'order_date' => Carbon::now()->startOfYear()->addDays(20)->format('Y-m-d'),
     ]);
@@ -90,16 +90,16 @@ it('sums order total_amount in each month', function () {
     expect($result->totalOrderValue)->toBe(10000000.0);
 });
 
-it('excludes opportunities and orders outside the date range', function () {
+it('excludes leads and orders outside the date range', function () {
     $user = User::factory()->create();
 
-    Opportunity::factory()->create([
+    Lead::factory()->create([
         'created_by' => $user->id,
         'estimated_revenue' => 900000,
         'created_at' => Carbon::now()->subYears(2),
     ]);
     Order::factory()->create([
-        'created_by' => $user->id,
+        'sales_id' => $user->id,
         'total_amount' => 900000,
         'order_date' => Carbon::now()->subYears(2)->format('Y-m-d'),
     ]);
@@ -118,12 +118,12 @@ it('scopes targets and order value to the selected sales representative', functi
     Target::create(['user_id' => $other->id, 'year' => now()->year, 'month' => 1, 'monthly_target' => 9000000]);
 
     Order::factory()->create([
-        'created_by' => $mine->id,
+        'sales_id' => $mine->id,
         'total_amount' => 300000,
         'order_date' => Carbon::now()->startOfYear()->addDays(3)->format('Y-m-d'),
     ]);
     Order::factory()->create([
-        'created_by' => $other->id,
+        'sales_id' => $other->id,
         'total_amount' => 700000,
         'order_date' => Carbon::now()->startOfYear()->addDays(3)->format('Y-m-d'),
     ]);
@@ -171,8 +171,8 @@ it('reports paid value per month next to total orders', function () {
     $user = User::factory()->create();
     $month = Carbon::now()->startOfYear()->addDays(5);
 
-    $paid = Order::factory()->create(['created_by' => $user->id, 'total_amount' => 1000, 'order_date' => $month]);
-    $unpaid = Order::factory()->create(['created_by' => $user->id, 'total_amount' => 500, 'order_date' => $month]);
+    $paid = Order::factory()->create(['sales_id' => $user->id, 'total_amount' => 1000, 'order_date' => $month]);
+    $unpaid = Order::factory()->create(['sales_id' => $user->id, 'total_amount' => 500, 'order_date' => $month]);
 
     foreach ([['partial', 300], ['full', 200]] as [$status, $amount]) {
         PaymentStatus::create(['order_id' => $paid->id, 'status' => $status, 'amount' => $amount, 'effective_date' => $month]);
@@ -184,4 +184,42 @@ it('reports paid value per month next to total orders', function () {
 
     expect($january['order_value'])->toBe(1500.0)
         ->and($january['paid_value'])->toBe(500.0);
+});
+
+it('credits orders to the rep in sales_id, not to the importer who created them', function () {
+    $importer = User::factory()->create();
+    $rep = User::factory()->create();
+
+    Order::factory()->create([
+        'created_by' => $importer->id,
+        'sales_id' => $rep->id,
+        'total_amount' => 800000,
+        'order_date' => Carbon::now()->startOfYear()->addDays(3)->format('Y-m-d'),
+    ]);
+
+    $forRep = (new TargetReportService)->generate(yearlyTargetFilters(['userId' => $rep->id]));
+    $forImporter = (new TargetReportService)->generate(yearlyTargetFilters(['userId' => $importer->id]));
+
+    expect($forRep->totalOrderValue)->toBe(800000.0)
+        ->and($forImporter->totalOrderValue)->toBe(0.0);
+});
+
+it('counts a lead for its creator and for every collaborator', function () {
+    $creator = User::factory()->create();
+    $collaborator = User::factory()->create();
+    $bystander = User::factory()->create();
+
+    $lead = Lead::factory()->create([
+        'created_by' => $creator->id,
+        'estimated_revenue' => 400000,
+        'created_at' => Carbon::now()->startOfYear()->addDays(5),
+    ]);
+    $lead->collaborators()->attach($collaborator->id);
+
+    $value = fn (User $user): float => (new TargetReportService)
+        ->generate(yearlyTargetFilters(['userId' => $user->id]))->totalLeadValue;
+
+    expect($value($creator))->toBe(400000.0)
+        ->and($value($collaborator))->toBe(400000.0)
+        ->and($value($bystander))->toBe(0.0);
 });

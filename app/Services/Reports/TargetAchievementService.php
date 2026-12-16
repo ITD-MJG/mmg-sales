@@ -4,7 +4,7 @@ namespace App\Services\Reports;
 
 use App\DTOs\ReportFilterData;
 use App\DTOs\TargetAchievementData;
-use App\Models\Opportunity;
+use App\Models\Lead;
 use App\Models\Order;
 use App\Models\Target;
 use App\Models\User;
@@ -79,22 +79,12 @@ class TargetAchievementService
         // limited to its months, so they are the same sum by construction.
         $annualTarget = (float) $targets->sum('monthly_target');
         $monthlyTarget = (float) $targets->sum('monthly_target');
-        $orderQuery = fn (): Builder => PrincipalScopeService::applyToOrders(
-            Order::query()
-                ->whereIn('created_by', $userIds)
-                ->whereBetween('order_date', [$filters->startDate, $filters->endDate]),
-            $filters->principalIds,
-        );
+        $orderQuery = fn (): Builder => $this->orders($filters, $userIds);
 
         $orderRevenue = (float) $orderQuery()->sum('total_amount');
         $totalOrders = $orderQuery()->count();
 
-        $leadQuery = PrincipalScopeService::applyToOpportunities(
-            Opportunity::query()
-                ->whereIn('created_by', $userIds)
-                ->whereBetween('created_at', [$filters->startDate, $filters->endDate]),
-            $filters->principalIds,
-        );
+        $leadQuery = $this->leads($filters, $userIds);
 
         $leadValue = (float) (clone $leadQuery)->sum('estimated_revenue');
         $totalLeads = (clone $leadQuery)->count();
@@ -123,23 +113,13 @@ class TargetAchievementService
             ->groupBy(fn (Target $target) => "{$target->year}-{$target->month}")
             ->map(fn (Collection $rows): object => (object) ['monthly_target' => (float) $rows->sum('monthly_target')]);
 
-        $orderTotals = PrincipalScopeService::applyToOrders(
-            Order::query()
-                ->whereIn('created_by', $userIds)
-                ->whereBetween('order_date', [$filters->startDate, $filters->endDate]),
-            $filters->principalIds,
-        )
+        $orderTotals = $this->orders($filters, $userIds)
             ->selectRaw('YEAR(order_date) as year, MONTH(order_date) as month, SUM(total_amount) as total, COUNT(*) as count')
             ->groupBy('year', 'month')
             ->get()
             ->keyBy(fn ($row) => "{$row->year}-{$row->month}");
 
-        $leadTotals = PrincipalScopeService::applyToOpportunities(
-            Opportunity::query()
-                ->whereIn('created_by', $userIds)
-                ->whereBetween('created_at', [$filters->startDate, $filters->endDate]),
-            $filters->principalIds,
-        )
+        $leadTotals = $this->leads($filters, $userIds)
             ->selectRaw('YEAR(created_at) as year, MONTH(created_at) as month, SUM(estimated_revenue) as total, COUNT(*) as count')
             ->groupBy('year', 'month')
             ->get()
@@ -173,6 +153,42 @@ class TargetAchievementService
         }
 
         return collect($months);
+    }
+
+    /**
+     * Orders belong to the rep in `sales_id`, never `created_by`: they arrive
+     * from a spreadsheet import one administrator runs, so the creator column
+     * credits every order to the importer instead of the rep who sold it.
+     *
+     * @param  list<int>  $userIds
+     */
+    private function orders(ReportFilterData $filters, array $userIds): Builder
+    {
+        return PrincipalScopeService::applyToOrders(
+            Order::query()
+                ->whereIn('sales_id', $userIds)
+                ->whereBetween('order_date', [$filters->startDate, $filters->endDate]),
+            $filters->principalIds,
+        );
+    }
+
+    /**
+     * A lead belongs to its creator and to every collaborator it was handed
+     * to, the same contract the dashboard reads leads by.
+     *
+     * @param  list<int>  $userIds
+     */
+    private function leads(ReportFilterData $filters, array $userIds): Builder
+    {
+        return PrincipalScopeService::applyToLeads(
+            Lead::query()
+                ->where(function (Builder $owned) use ($userIds): void {
+                    $owned->whereIn('created_by', $userIds)
+                        ->orWhereHas('collaborators', fn (Builder $collaborators): Builder => $collaborators->whereIn('users.id', $userIds));
+                })
+                ->whereBetween('created_at', [$filters->startDate, $filters->endDate]),
+            $filters->principalIds,
+        );
     }
 
     private function empty(): TargetAchievementData
