@@ -25,7 +25,7 @@ class RecentActivitiesWidget extends TableWidget
         $service = app(ActivityScopeService::class);
 
         return $table
-            ->query(fn (): Builder => $service->getActivityQuery($user)->latest('performed_at'))
+            ->query(fn (): Builder => $service->getActivityQuery($user)->latest('performed_at')->limit(5))
             ->description('Latest activities logged by the team, newest first.')
             ->columns([
                 Tables\Columns\TextColumn::make('customer.name')

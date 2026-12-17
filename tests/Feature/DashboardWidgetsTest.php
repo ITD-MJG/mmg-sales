@@ -41,8 +41,12 @@ it('recent activities widget has view action', function () {
         ->assertTableActionExists('view');
 });
 
-it('recent activities widget has a description and no pagination', function () {
-    $activities = Activity::factory()->count(6)->create([
+it('recent activities widget shows only the latest five activities without pagination', function () {
+    $oldest = Activity::factory()->create([
+        'user_id' => $this->user->id,
+        'performed_at' => now()->subDays(5),
+    ]);
+    $activities = Activity::factory()->count(5)->create([
         'user_id' => $this->user->id,
         'performed_at' => now(),
     ]);
@@ -54,4 +58,5 @@ it('recent activities widget has a description and no pagination', function () {
         ->and($component->instance()->getTable()->isPaginated())->toBeFalse();
 
     $component->assertCanSeeTableRecords($activities);
+    $component->assertCanNotSeeTableRecords([$oldest]);
 });
