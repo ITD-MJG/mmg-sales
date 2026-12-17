@@ -68,8 +68,8 @@ class LeadStatusChart extends Widget
 
     protected string $view = 'filament.widgets.lead-status-chart';
 
-    // Opens the leads dashboard beside the leads-vs-target chart.
-    protected int|string|array $columnSpan = 3;
+    // Shares the opening row equally with the leads-vs-target chart.
+    protected int|string|array $columnSpan = 2;
 
     public static function canView(): bool
     {
