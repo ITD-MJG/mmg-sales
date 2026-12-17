@@ -39,7 +39,7 @@ function topCustomerWidget(): TopCustomerByLeadsChart
     };
 }
 
-function salesStaff(): User
+function topCustomerSalesStaff(): User
 {
     $department = Department::query()->firstOrCreate(
         ['name' => Department::SALES],
@@ -75,7 +75,7 @@ it('shows only the top five customers by lead count', function () {
 });
 
 it('scopes customer lead counts to the viewer', function () {
-    $staff = salesStaff();
+    $staff = topCustomerSalesStaff();
     $other = User::factory()->create();
     $other->assignRole('Sales Staff');
 

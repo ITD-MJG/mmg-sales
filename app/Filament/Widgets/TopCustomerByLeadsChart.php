@@ -17,8 +17,8 @@ class TopCustomerByLeadsChart extends ChartWidget
 
     protected static bool $isLazy = false;
 
-    // The dashboard has four columns and this chart is the only one on its row.
-    protected int|string|array $columnSpan = 'full';
+    // Shares a row equally with Top 5 Sales Representatives.
+    protected int|string|array $columnSpan = 2;
 
     public static function canView(): bool
     {
