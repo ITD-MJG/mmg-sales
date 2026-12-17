@@ -45,8 +45,7 @@ class StaleLeadsWidget extends TableWidget
                             ->orWhere('last_contacted_at', '<', $threshold);
                     })
                     ->orderByRaw('last_contacted_at IS NULL DESC')
-                    ->orderBy('last_contacted_at')
-                    ->limit(5);
+                    ->orderBy('last_contacted_at');
 
                 self::applyDashboardLeadVisibilityScope($query);
 
@@ -91,6 +90,7 @@ class StaleLeadsWidget extends TableWidget
                     ->url(fn (Lead $record): string => LeadResource::getUrl('view', ['record' => $record])),
             ])
             ->recordUrl(fn (Lead $record): string => LeadResource::getUrl('view', ['record' => $record]))
-            ->paginated(false);
+            ->paginated([5, 10])
+            ->defaultPaginationPageOption(5);
     }
 }

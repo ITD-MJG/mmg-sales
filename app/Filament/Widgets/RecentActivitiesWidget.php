@@ -25,7 +25,7 @@ class RecentActivitiesWidget extends TableWidget
         $service = app(ActivityScopeService::class);
 
         return $table
-            ->query(fn (): Builder => $service->getActivityQuery($user)->latest('performed_at')->limit(5))
+            ->query(fn (): Builder => $service->getActivityQuery($user)->latest('performed_at'))
             ->description('Latest activities logged by the team, newest first.')
             ->columns([
                 Tables\Columns\TextColumn::make('customer.name')
@@ -51,6 +51,7 @@ class RecentActivitiesWidget extends TableWidget
                     ->icon('heroicon-m-eye')
                     ->url(fn (Activity $record): string => route('filament.admin.resources.activities.view', $record)),
             ])
-            ->paginated(false);
+            ->paginated([5, 10])
+            ->defaultPaginationPageOption(5);
     }
 }

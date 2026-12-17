@@ -41,7 +41,7 @@ it('recent activities widget has view action', function () {
         ->assertTableActionExists('view');
 });
 
-it('recent activities widget shows only the latest five activities without pagination', function () {
+it('recent activities widget paginates with a per-page select defaulting to five', function () {
     $oldest = Activity::factory()->create([
         'user_id' => $this->user->id,
         'performed_at' => now()->subDays(5),
@@ -52,10 +52,13 @@ it('recent activities widget shows only the latest five activities without pagin
     ]);
 
     $component = livewire(RecentActivitiesWidget::class);
+    $table = $component->instance()->getTable();
 
-    expect($component->instance()->getTable()->getDescription())
+    expect($table->getDescription())
         ->toBe('Latest activities logged by the team, newest first.')
-        ->and($component->instance()->getTable()->isPaginated())->toBeFalse();
+        ->and($table->isPaginated())->toBeTrue()
+        ->and($table->getPaginationPageOptions())->toBe([5, 10])
+        ->and($table->getDefaultPaginationPageOption())->toBe(5);
 
     $component->assertCanSeeTableRecords($activities);
     $component->assertCanNotSeeTableRecords([$oldest]);
