@@ -6,7 +6,6 @@ use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\SalesKpiWidget;
 use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Models\Department;
-use App\Models\Lead;
 use App\Models\Order;
 use App\Models\OrgUnit;
 use App\Models\Target;
@@ -92,9 +91,10 @@ it('shows the rep their own revenue against their own monthly target', function 
     actingAs($this->rep);
     $stats = kpiStats(SalesKpiWidget::class);
 
-    expect($stats)->toHaveKeys(['Order Value This Month', 'Order Value This Year', 'Orders This Month', 'Win Rate This Month'])
+    expect($stats)->toHaveKeys(['Order Value This Month', 'Order Value This Year', 'Orders This Month', 'Orders This Year'])
         ->and($stats['Order Value This Month']->getDescription())->toContain('50.0%')
-        ->and($stats['Orders This Month']->getValue())->toBe('1');
+        ->and($stats['Orders This Month']->getValue())->toBe('1')
+        ->and($stats['Orders This Year']->getValue())->toBe('1');
 });
 
 it('applies the sales dashboard month and year filters to every KPI card', function () {
@@ -114,8 +114,6 @@ it('applies the sales dashboard month and year filters to every KPI card', funct
         'month' => 3,
         'monthly_target' => 2400,
     ]);
-    Lead::factory()->create(['created_by' => $this->rep->id, 'status' => 'closed_won', 'updated_at' => '2025-03-20']);
-    Lead::factory()->create(['created_by' => $this->rep->id, 'status' => 'closed_lost', 'updated_at' => '2025-03-21']);
 
     actingAs($this->rep);
     $stats = periodKpiStats(['year' => 2025, 'month' => 3]);
@@ -124,12 +122,12 @@ it('applies the sales dashboard month and year filters to every KPI card', funct
         'Order Value — March 2025',
         'Order Value — 2025',
         'Orders — March 2025',
-        'Win Rate — March 2025',
+        'Orders — 2025',
     ])
         ->and($stats['Order Value — March 2025']->getValue())->toBe(kpiMoney(1200))
         ->and($stats['Order Value — 2025']->getValue())->toBe(kpiMoney(10200))
         ->and($stats['Orders — March 2025']->getValue())->toBe('1')
-        ->and($stats['Win Rate — March 2025']->getValue())->toBe('50.0%');
+        ->and($stats['Orders — 2025']->getValue())->toBe('2');
 });
 
 it('leaves another rep out of the personal KPI row', function () {
@@ -142,26 +140,30 @@ it('leaves another rep out of the personal KPI row', function () {
     actingAs($this->rep);
     $stats = kpiStats(SalesKpiWidget::class);
 
-    expect($stats['Orders This Month']->getValue())->toBe('0');
+    expect($stats['Orders This Month']->getValue())->toBe('0')
+        ->and($stats['Orders This Year']->getValue())->toBe('0');
 });
 
-it('reports an em dash instead of a percentage when nothing was decided', function () {
+it('shows zero for Orders This Year when the year has no orders', function () {
     actingAs($this->rep);
     $stats = kpiStats(SalesKpiWidget::class);
 
-    expect($stats['Win Rate This Month']->getValue())->toBe('—')
-        ->and($stats['Win Rate This Month']->getDescription())->toBe('0 won / 0 lost');
+    expect($stats['Orders This Year']->getValue())->toBe('0')
+        ->and($stats['Orders This Year']->getDescription())->toBe('No orders last year either');
 });
 
-it('counts a decided lead in the win rate', function () {
-    Lead::factory()->create(['created_by' => $this->rep->id, 'status' => 'closed_won', 'updated_at' => '2026-06-05']);
-    Lead::factory()->create(['created_by' => $this->rep->id, 'status' => 'closed_lost', 'updated_at' => '2026-06-05']);
+it('counts every order in the calendar year for Orders This Year', function () {
+    Order::factory()->create(['sales_id' => $this->rep->id, 'order_date' => '2026-01-10', 'total_amount' => 100]);
+    Order::factory()->create(['sales_id' => $this->rep->id, 'order_date' => '2026-06-10', 'total_amount' => 200]);
+    Order::factory()->create(['sales_id' => $this->rep->id, 'order_date' => '2025-06-10', 'total_amount' => 300]);
+    Order::factory()->create(['sales_id' => $this->otherRep->id, 'order_date' => '2026-06-10', 'total_amount' => 400]);
 
     actingAs($this->rep);
     $stats = kpiStats(SalesKpiWidget::class);
 
-    expect($stats['Win Rate This Month']->getValue())->toBe('50.0%')
-        ->and($stats['Win Rate This Month']->getDescription())->toBe('1 won / 1 lost');
+    expect($stats['Orders This Month']->getValue())->toBe('1')
+        ->and($stats['Orders This Year']->getValue())->toBe('2')
+        ->and($stats['Orders This Year']->getDescription())->toBe('1 last year (+100%)');
 });
 
 it('sums the visible team into the organisation KPI row', function () {

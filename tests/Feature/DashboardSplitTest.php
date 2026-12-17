@@ -11,6 +11,7 @@ use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\InvoiceVsTargetChart;
 use App\Filament\Widgets\LeadsAtRiskWidget;
 use App\Filament\Widgets\LeadsNearingCompletionWidget;
+use App\Filament\Widgets\LeadsOverview;
 use App\Filament\Widgets\LeadStatusBarChart;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OrganizationKpiWidget;
@@ -70,6 +71,7 @@ function widgetSets(): array
             'page' => LeadsDashboard::class,
             'widgets' => [
                 DashboardShortcutsWidget::class,
+                LeadsOverview::class,
                 ActivityTypeChart::class,
                 LeadStatusBarChart::class,
                 TopCustomerByLeadsChart::class,
@@ -347,6 +349,7 @@ it('opens the leads dashboard with activity type and horizontal bar funnel shari
         ->and(app(TopSalesRepresentativeByLeadsChart::class)->getColumnSpan())->toBe(2)
         ->and($widgets)->not->toContain(EstimateRevenue::class)
         ->and($widgets)->not->toContain(LeadStatusChart::class)
+        ->and(app(LeadsOverview::class)->getColumnSpan())->toBe('full')
         ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
 
     $user = User::factory()->create();
@@ -355,6 +358,7 @@ it('opens the leads dashboard with activity type and horizontal bar funnel shari
 
     $this->get(LeadsDashboard::getUrl())
         ->assertSuccessful()
+        ->assertSee('Leads Overview')
         ->assertSee('Activity Type')
         ->assertSee('Activities logged by the team by type, all time.')
         ->assertSee('Sales Funnel (Horizontal Bar)')

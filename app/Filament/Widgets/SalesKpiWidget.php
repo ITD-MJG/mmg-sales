@@ -60,8 +60,12 @@ class SalesKpiWidget extends StatsOverviewWidget
 
         $monthlyOrders = $metrics->orderCount($period['start'], $period['end'], $ownRecords);
         $lastPeriodOrders = $metrics->orderCount($period['previousStart'], $period['previousEnd'], $ownRecords);
-
-        $winRate = $metrics->winRate($period['start'], $period['end'], $ownRecords);
+        $annualOrders = $metrics->orderCount($period['yearStart'], $period['yearEnd'], $ownRecords);
+        $lastYearOrders = $metrics->orderCount(
+            $period['yearStart']->copy()->subYear(),
+            $period['yearEnd']->copy()->subYear(),
+            $ownRecords,
+        );
 
         return [
             Stat::make($this->withPeriod('Order Value This Month', 'Order Value', $period['monthLabel']), $this->money($monthlyRevenue))
@@ -79,10 +83,10 @@ class SalesKpiWidget extends StatsOverviewWidget
                 ->descriptionIcon('heroicon-m-shopping-cart')
                 ->color($monthlyOrders > $lastPeriodOrders ? 'success' : 'gray'),
 
-            Stat::make($this->withPeriod('Win Rate This Month', 'Win Rate', $period['monthLabel']), $winRate['rate'] === null ? '—' : number_format($winRate['rate'], 1).'%')
-                ->description($winRate['won'].' won / '.$winRate['lost'].' lost')
-                ->descriptionIcon('heroicon-m-trophy')
-                ->color($this->winRateColor($winRate['rate'])),
+            Stat::make($this->withPeriod('Orders This Year', 'Orders', $period['yearLabel']), number_format($annualOrders))
+                ->description($this->orderTrend($annualOrders, $lastYearOrders, 'last year'))
+                ->descriptionIcon('heroicon-m-shopping-cart')
+                ->color($annualOrders > $lastYearOrders ? 'success' : 'gray'),
         ];
     }
 

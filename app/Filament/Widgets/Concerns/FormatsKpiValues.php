@@ -39,15 +39,15 @@ trait FormatsKpiValues
         };
     }
 
-    private function orderTrend(int $current, int $previous): string
+    private function orderTrend(int $current, int $previous, string $period = 'last month'): string
     {
         if ($previous === 0) {
-            return $current > 0 ? 'No orders last month' : 'No orders last month either';
+            return $current > 0 ? "No orders {$period}" : "No orders {$period} either";
         }
 
         $delta = (($current - $previous) / $previous) * 100;
 
-        return number_format($previous).' last month ('.($delta >= 0 ? '+' : '').number_format($delta, 0).'%)';
+        return number_format($previous)." {$period} (".($delta >= 0 ? '+' : '').number_format($delta, 0).'%)';
     }
 
     private function winRateColor(?float $rate): string

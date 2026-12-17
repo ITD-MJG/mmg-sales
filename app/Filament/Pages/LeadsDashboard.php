@@ -6,6 +6,7 @@ use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\ActivityTypeChart;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\LeadsNearingCompletionWidget;
+use App\Filament\Widgets\LeadsOverview;
 use App\Filament\Widgets\LeadStatusBarChart;
 use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
@@ -58,6 +59,7 @@ class LeadsDashboard extends BaseDashboard
     {
         return [
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
+            LeadsOverview::class,
             ActivityTypeChart::class,
             LeadStatusBarChart::class,
             TopCustomerByLeadsChart::class,
