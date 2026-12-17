@@ -82,6 +82,7 @@ it('saves a chosen confidence percentage on a new lead', function () {
     livewire(CreateLead::class)
         ->fillForm([
             'title' => 'Radiology equipment refresh',
+            'category' => 'instruments',
             'customer_id' => $customer->id,
             'phone' => '081234567890',
             'source' => 'referral',

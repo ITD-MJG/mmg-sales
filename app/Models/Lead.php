@@ -40,6 +40,7 @@ class Lead extends Model
         'email',
         'phone',
         'status',
+        'category',
         'source',
         'priority',
         'confidence_level',
@@ -62,6 +63,26 @@ class Lead extends Model
         'expected_closing_date' => 'date',
         'confidence_level' => 'integer',
     ];
+
+    public const CATEGORY_INSTRUMENTS = 'instruments';
+
+    public const CATEGORY_REAGENTS = 'reagents';
+
+    /**
+     * Reagents are recurring consumables, so only reagent leads may hold
+     * routine monthly orders.
+     *
+     * @var array<string, string>
+     */
+    public const CATEGORY_LABELS = [
+        self::CATEGORY_INSTRUMENTS => 'Instruments',
+        self::CATEGORY_REAGENTS => 'Reagents',
+    ];
+
+    public function allowsRoutineOrders(): bool
+    {
+        return $this->category === self::CATEGORY_REAGENTS;
+    }
 
     /**
      * The EspoCRM pipeline vocabulary, minus `Assigned`: assignment is the
@@ -262,6 +283,12 @@ class Lead extends Model
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class, 'lead_id')->orderBy('performed_at', 'desc');
+    }
+
+    public function activityEmails(): HasManyThrough
+    {
+        return $this->hasManyThrough(ActivityEmail::class, Activity::class, 'lead_id', 'activity_id')
+            ->orderByDesc('activity_emails.sent_at');
     }
 
     public function latestActivity(): HasOne

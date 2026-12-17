@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -350,6 +351,14 @@ class ActivityForm
                         RichEditor::make('email.body')
                             ->label('Message')
                             ->required()
+                            ->columnSpanFull(),
+
+                        FileUpload::make('email.attachment')
+                            ->label('Attachment')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->disk('local')
+                            ->directory('email-attachments')
+                            ->maxSize(10240)
                             ->columnSpanFull(),
                     ]),
             ]);

@@ -9,6 +9,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 class CreateActivity extends CreateRecord
@@ -35,7 +36,9 @@ class CreateActivity extends CreateRecord
 
         $email = new ActivityEmail([
             ...Arr::only($this->email, ['to', 'cc', 'subject', 'body']),
+            'attachment_path' => $this->email['attachment'] ?? null,
             'user_id' => auth()->id(),
+            'reply_token' => Str::lower(Str::random(24)),
             'sent_at' => now(),
         ]);
         $email->activity()->associate($this->record);

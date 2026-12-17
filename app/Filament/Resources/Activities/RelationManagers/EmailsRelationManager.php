@@ -20,7 +20,9 @@ class EmailsRelationManager extends RelationManager
         return $schema
             ->columns(2)
             ->components([
-                TextEntry::make('user.name')->label('Sent by'),
+                TextEntry::make('direction')->badge()->formatStateUsing(fn (string $state): string => ucfirst($state)),
+                TextEntry::make('sender')->label('From')
+                    ->state(fn ($record): ?string => $record->isInbound() ? $record->from_address : $record->user?->name),
                 TextEntry::make('sent_at')->dateTime('d M Y H:i'),
                 TextEntry::make('to')->label('To'),
                 TextEntry::make('cc')->label('Cc')->placeholder('-'),
@@ -36,7 +38,11 @@ class EmailsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('subject')->limit(60)->searchable(),
                 TextColumn::make('to')->searchable(),
-                TextColumn::make('user.name')->label('Sent by'),
+                TextColumn::make('direction')->badge()
+                    ->formatStateUsing(fn (string $state): string => $state === 'inbound' ? 'Reply' : 'Sent')
+                    ->color(fn (string $state): string => $state === 'inbound' ? 'success' : 'gray'),
+                TextColumn::make('sender')->label('From')
+                    ->state(fn ($record): ?string => $record->isInbound() ? $record->from_address : $record->user?->name),
                 TextColumn::make('sent_at')->dateTime('d M Y H:i')->sortable(),
             ])
             ->recordActions([

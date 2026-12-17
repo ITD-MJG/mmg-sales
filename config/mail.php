@@ -110,6 +110,22 @@ return [
     |
     */
 
+    /*
+    | Shared mailbox that receives customers' replies to activity emails.
+    | Outgoing mail sets Reply-To to a plus-address of this mailbox
+    | (crm+<token>@domain); the replies are polled over IMAP.
+    */
+    'inbound' => [
+        'address' => env('MAIL_INBOUND_ADDRESS'),
+        'imap' => [
+            'host' => env('IMAP_HOST'),
+            'port' => env('IMAP_PORT', 993),
+            'encryption' => env('IMAP_ENCRYPTION', 'ssl'),
+            'username' => env('IMAP_USERNAME'),
+            'password' => env('IMAP_PASSWORD'),
+        ],
+    ],
+
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),

@@ -27,6 +27,7 @@ class LeadFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'phone' => fake('id_ID')->phoneNumber(),
             'status' => fake()->randomElement(['new', 'prospect']),
+            'category' => fake()->randomElement([Lead::CATEGORY_INSTRUMENTS, Lead::CATEGORY_REAGENTS]),
             'source' => fake()->randomElement(['website', 'referral', 'cold_call', 'trade_show', 'partner', 'other']),
             'priority' => fake()->randomElement(['low', 'medium', 'high', 'urgent']),
             'notes' => fake()->paragraph(),

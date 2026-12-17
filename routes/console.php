@@ -11,3 +11,5 @@ Artisan::command('inspire', function () {
 Schedule::command('backup:run')->dailyAt('02:00');
 
 Schedule::command('reports:send-digest --period=weekly --role=Management Director')->weeklyOn(1, '07:00');
+
+Schedule::command('activity-emails:fetch-replies')->everyMinute()->withoutOverlapping();

@@ -228,6 +228,14 @@ class LeadsTable
                     ->sortable()
                     ->toggleable(),
 
+                TextColumn::make('category')
+                    ->label('Category')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Lead::CATEGORY_LABELS[$state] ?? '-')
+                    ->color(fn (?string $state): string => $state === Lead::CATEGORY_REAGENTS ? 'info' : 'gray')
+                    ->sortable()
+                    ->toggleable(),
+
                 TextColumn::make('confidence_level')
                     ->label('Confidence')
                     ->badge()
@@ -282,6 +290,9 @@ class LeadsTable
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options(Lead::STATUS_LABELS),
+                SelectFilter::make('category')
+                    ->label('Category')
+                    ->options(Lead::CATEGORY_LABELS),
                 SelectFilter::make('confidence_level')
                     ->label('Confidence')
                     ->options(Lead::confidenceFilterOptions())

@@ -50,6 +50,11 @@ class LeadForm
                                     ->label('Lead Title')
                                     ->required()
                                     ->maxLength(255),
+                                Select::make('category')
+                                    ->label('Category')
+                                    ->options(Lead::CATEGORY_LABELS)
+                                    ->required()
+                                    ->searchable(),
                                 Select::make('customer_id')
                                     ->label('Customer Name')
                                     ->relationship('customer', 'name', fn ($query) => $query->where('status', 'active'))
@@ -76,8 +81,7 @@ class LeadForm
                                             $userIds,
                                             ['added_by' => auth()->id()],
                                         );
-                                    })
-                                    ->columnSpanFull(),
+                                    }),
                             ]),
 
                         Section::make('Contact Information')

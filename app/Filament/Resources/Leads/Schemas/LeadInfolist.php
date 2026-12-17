@@ -51,6 +51,11 @@ class LeadInfolist
                                 TextEntry::make('priority')
                                     ->badge()
                                     ->formatStateUsing(fn (string $state): string => ucfirst($state)),
+                                TextEntry::make('category')
+                                    ->label('Category')
+                                    ->badge()
+                                    ->formatStateUsing(fn (?string $state): string => Lead::CATEGORY_LABELS[$state] ?? '-')
+                                    ->color(fn (?string $state): string => $state === Lead::CATEGORY_REAGENTS ? 'info' : 'gray'),
                                 TextEntry::make('confidence_level')
                                     ->label('Confidence')
                                     ->badge()
