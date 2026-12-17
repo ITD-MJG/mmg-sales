@@ -88,6 +88,14 @@ it('scopes sales representative lead counts to the viewer', function () {
         ->and($data['datasets'][0]['data'])->toBe([2]);
 });
 
+it('uses slimmer horizontal bars', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('Super Admin');
+    actingAs($admin);
+
+    expect(topSalesRepWidget()->data()['datasets'][0]['maxBarThickness'])->toBe(18);
+});
+
 it('renders as a horizontal bar chart', function () {
     $widget = topSalesRepWidget();
 

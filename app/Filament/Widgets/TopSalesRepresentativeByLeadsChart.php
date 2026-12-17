@@ -11,7 +11,7 @@ class TopSalesRepresentativeByLeadsChart extends ChartWidget
 {
     use HasVisibilityScope;
 
-    protected ?string $heading = 'Top 5 Sales Representatives';
+    protected ?string $heading = 'Top Sales Representatives';
 
     protected ?string $description = 'The five sales representatives with the most leads, all time.';
 
@@ -56,6 +56,7 @@ class TopSalesRepresentativeByLeadsChart extends ChartWidget
                     'data' => $values,
                     'backgroundColor' => array_slice(self::colors(), 0, count($values)),
                     'borderWidth' => 0,
+                    'maxBarThickness' => 18,
                 ],
             ],
         ];

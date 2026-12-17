@@ -155,6 +155,14 @@ it('shows the full customer name in the tooltip for a truncated label', function
         ->and($raw)->toContain('fullCustomerNames');
 });
 
+it('uses slimmer horizontal bars', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('Super Admin');
+    actingAs($admin);
+
+    expect(topCustomerWidget()->data()['datasets'][0]['maxBarThickness'])->toBe(18);
+});
+
 it('renders as a horizontal bar chart', function () {
     $raw = topCustomerWidget()->rawOptions();
 

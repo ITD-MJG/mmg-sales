@@ -359,7 +359,7 @@ it('opens the leads dashboard with activity type and horizontal bar funnel shari
         ->assertSee('Activities logged by the team by type, all time.')
         ->assertSee('Sales Funnel (Horizontal Bar)')
         ->assertSee('Top Customer by Leads')
-        ->assertSee('Top 5 Sales Representatives')
+        ->assertSee('Top Sales Representatives')
         ->assertDontSee('Leads vs Target');
 });
 

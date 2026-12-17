@@ -19,7 +19,7 @@ class TopCustomerByLeadsChart extends ChartWidget
 
     protected static bool $isLazy = false;
 
-    // Shares a row equally with Top 5 Sales Representatives.
+    // Shares a row equally with Top Sales Representatives.
     protected int|string|array $columnSpan = 2;
 
     public static function canView(): bool
@@ -62,6 +62,7 @@ class TopCustomerByLeadsChart extends ChartWidget
                     'data' => $values,
                     'backgroundColor' => array_slice(self::colors(), 0, count($values)),
                     'borderWidth' => 0,
+                    'maxBarThickness' => 18,
                     'fullCustomerNames' => $fullCustomerNames,
                 ],
             ],
