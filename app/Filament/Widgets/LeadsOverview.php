@@ -7,6 +7,7 @@ use App\Filament\Traits\HasVisibilityScope;
 use App\Filament\Widgets\Concerns\FormatsKpiValues;
 use App\Models\Lead;
 use App\Models\User;
+use App\Services\ActivityScopeService;
 use App\Services\PrincipalScopeService;
 use Carbon\CarbonInterface;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -44,22 +45,12 @@ class LeadsOverview extends StatsOverviewWidget
 
         $period = $this->period();
 
-        $monthValue = (float) $this->scopedLeads($user, $period['start'], $period['end'])->sum('estimated_revenue');
-        $yearValue = (float) $this->scopedLeads($user, $period['yearStart'], $period['yearEnd'])->sum('estimated_revenue');
         $monthCount = $this->scopedLeads($user, $period['start'], $period['end'])->count();
         $yearCount = $this->scopedLeads($user, $period['yearStart'], $period['yearEnd'])->count();
+        $monthActivityCount = $this->scopedActivities($user, $period['start'], $period['end'])->count();
+        $yearActivityCount = $this->scopedActivities($user, $period['yearStart'], $period['yearEnd'])->count();
 
         return [
-            Stat::make($this->withPeriod('Leads Value This Month', 'Leads Value', $period['monthLabel']), $this->money($monthValue))
-                ->description('Estimated lead revenue')
-                ->descriptionIcon('heroicon-m-banknotes')
-                ->color('gray'),
-
-            Stat::make($this->withPeriod('Leads Value This Year', 'Leads Value', $period['yearLabel']), $this->money($yearValue))
-                ->description('Estimated lead revenue')
-                ->descriptionIcon('heroicon-m-banknotes')
-                ->color('gray'),
-
             Stat::make($this->withPeriod('Leads Count This Month', 'Leads Count', $period['monthLabel']), number_format($monthCount))
                 ->description('Leads created')
                 ->descriptionIcon('heroicon-m-user-group')
@@ -68,6 +59,16 @@ class LeadsOverview extends StatsOverviewWidget
             Stat::make($this->withPeriod('Leads Count This Year', 'Leads Count', $period['yearLabel']), number_format($yearCount))
                 ->description('Leads created')
                 ->descriptionIcon('heroicon-m-user-group')
+                ->color('gray'),
+
+            Stat::make($this->withPeriod('Total Activity This Month', 'Total Activity', $period['monthLabel']), number_format($monthActivityCount))
+                ->description('Activities logged')
+                ->descriptionIcon('heroicon-m-clipboard-document-check')
+                ->color('gray'),
+
+            Stat::make($this->withPeriod('Total Activity This Year', 'Total Activity', $period['yearLabel']), number_format($yearActivityCount))
+                ->description('Activities logged')
+                ->descriptionIcon('heroicon-m-clipboard-document-check')
                 ->color('gray'),
         ];
     }
@@ -78,6 +79,13 @@ class LeadsOverview extends StatsOverviewWidget
         self::applyDashboardLeadVisibilityScope($query, 'created_by');
 
         return $query->whereBetween('created_at', [$start, $end]);
+    }
+
+    private function scopedActivities(User $user, CarbonInterface $start, CarbonInterface $end): Builder
+    {
+        return app(ActivityScopeService::class)
+            ->getActivityQuery($user)
+            ->whereBetween('performed_at', [$start, $end]);
     }
 
     private function period(): array
