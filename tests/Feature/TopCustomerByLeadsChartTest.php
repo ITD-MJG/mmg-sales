@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Support\RawJs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -32,9 +33,16 @@ function topCustomerWidget(): TopCustomerByLeadsChart
             return $this->getType();
         }
 
-        public function options(): array
+        public function options(): array|RawJs
         {
             return $this->getOptions();
+        }
+
+        public function rawOptions(): string
+        {
+            $options = $this->getOptions();
+
+            return $options instanceof RawJs ? $options->toHtml() : json_encode($options);
         }
     };
 }
@@ -123,13 +131,38 @@ it('truncates long customer names so the axis stays readable', function () {
         ->and($data['datasets'][0]['data'])->toBe([1]);
 });
 
-it('renders as a horizontal bar chart', function () {
-    $widget = topCustomerWidget();
+it('shows the full customer name in the tooltip for a truncated label', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('Super Admin');
+    actingAs($admin);
 
-    expect($widget->chartType())->toBe('bar')
-        ->and($widget->options()['indexAxis'])->toBe('y')
-        ->and($widget->options())->not->toHaveKey('interaction')
-        ->and($widget->options()['plugins'])->not->toHaveKey('tooltip');
+    $customer = Customer::factory()->create([
+        'name' => 'PT Sumber Makmur Sejahtera Abadi Nusantara',
+    ]);
+
+    Lead::factory()->create([
+        'customer_id' => $customer->id,
+        'customer_name' => $customer->name,
+    ]);
+
+    $widget = topCustomerWidget();
+    $data = $widget->data();
+    $raw = $widget->rawOptions();
+
+    expect($data['datasets'][0]['fullCustomerNames'])->toBe([$customer->name])
+        ->and($raw)->toContain('tooltip')
+        ->and($raw)->toContain('callbacks')
+        ->and($raw)->toContain('fullCustomerNames');
+});
+
+it('renders as a horizontal bar chart', function () {
+    $raw = topCustomerWidget()->rawOptions();
+
+    expect(topCustomerWidget()->chartType())->toBe('bar')
+        ->and($raw)->toContain("indexAxis: 'y'")
+        ->and($raw)->not->toContain('interaction')
+        ->and($raw)->not->toContain('mode:')
+        ->and($raw)->not->toContain('intersect:');
 });
 
 it('renders on the dashboard without leads', function () {

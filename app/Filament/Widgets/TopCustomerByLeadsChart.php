@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Lead;
 use App\Services\PrincipalScopeService;
+use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Str;
 
@@ -47,9 +48,10 @@ class TopCustomerByLeadsChart extends ChartWidget
             ->limit(5)
             ->get();
 
-        // Chart.js clips bar labels past ~20 characters; options are JSON-encoded,
-        // so trim server-side (Str::limit adds '...' beyond the limit).
-        $labels = $rows->map(fn ($row): string => Str::limit((string) $row->customer_name, 17))->all();
+        // Chart.js clips bar labels past ~20 characters; only the axis label
+        // is trimmed, while the tooltip keeps the full customer name.
+        $fullCustomerNames = $rows->map(fn ($row): string => (string) $row->customer_name)->all();
+        $labels = array_map(fn (string $name): string => Str::limit($name, 17), $fullCustomerNames);
         $values = $rows->map(fn ($row): int => (int) $row->lead_count)->all();
 
         return [
@@ -60,6 +62,7 @@ class TopCustomerByLeadsChart extends ChartWidget
                     'data' => $values,
                     'backgroundColor' => array_slice(self::colors(), 0, count($values)),
                     'borderWidth' => 0,
+                    'fullCustomerNames' => $fullCustomerNames,
                 ],
             ],
         ];
@@ -70,31 +73,42 @@ class TopCustomerByLeadsChart extends ChartWidget
         return 'bar';
     }
 
-    protected function getOptions(): array
+    protected function getOptions(): array|RawJs
     {
-        return [
-            'responsive' => true,
-            'maintainAspectRatio' => false,
-            'indexAxis' => 'y',
-            'plugins' => [
-                'legend' => [
-                    'display' => false,
-                ],
-            ],
-            'scales' => [
-                'x' => [
-                    'beginAtZero' => true,
-                    'ticks' => [
-                        'precision' => 0,
-                    ],
-                ],
-                'y' => [
-                    'grid' => [
-                        'display' => false,
-                    ],
-                ],
-            ],
-        ];
+        return RawJs::make(<<<'JS'
+            {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: false,
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => {
+                                const item = items[0]
+                                if (!item) return ''
+                                return item.dataset.fullCustomerNames?.[item.dataIndex] ?? item.label
+                            },
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                        },
+                    },
+                    y: {
+                        grid: {
+                            display: false,
+                        },
+                    },
+                },
+            }
+            JS);
     }
 
     /**
