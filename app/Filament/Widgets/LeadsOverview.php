@@ -3,12 +3,13 @@
 namespace App\Filament\Widgets;
 
 use App\DTOs\ReportFilterData;
-use App\Filament\Traits\HasVisibilityScope;
 use App\Filament\Widgets\Concerns\FormatsKpiValues;
+use App\Models\Activity;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\ActivityScopeService;
 use App\Services\PrincipalScopeService;
+use App\Services\TargetScopeService;
 use Carbon\CarbonInterface;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget;
@@ -19,10 +20,7 @@ use Illuminate\Support\Facades\Auth;
 class LeadsOverview extends StatsOverviewWidget
 {
     use FormatsKpiValues;
-    use HasVisibilityScope;
     use InteractsWithPageFilters;
-
-    protected ?string $heading = 'Leads Overview';
 
     protected int|string|array $columnSpan = 'full';
 
@@ -44,11 +42,14 @@ class LeadsOverview extends StatsOverviewWidget
         }
 
         $period = $this->period();
+        $bookIds = ! $user->isSalesOrMarketingDepartment()
+            ? null
+            : TargetScopeService::viewerIds($user);
 
-        $monthCount = $this->scopedLeads($user, $period['start'], $period['end'])->count();
-        $yearCount = $this->scopedLeads($user, $period['yearStart'], $period['yearEnd'])->count();
-        $monthActivityCount = $this->scopedActivities($user, $period['start'], $period['end'])->count();
-        $yearActivityCount = $this->scopedActivities($user, $period['yearStart'], $period['yearEnd'])->count();
+        $monthCount = $this->scopedLeads($user, $bookIds, $period['start'], $period['end'])->count();
+        $yearCount = $this->scopedLeads($user, $bookIds, $period['yearStart'], $period['yearEnd'])->count();
+        $monthActivityCount = $this->scopedActivities($user, $bookIds, $period['start'], $period['end'])->count();
+        $yearActivityCount = $this->scopedActivities($user, $bookIds, $period['yearStart'], $period['yearEnd'])->count();
 
         return [
             Stat::make($this->withPeriod('Leads Count This Month', 'Leads Count', $period['monthLabel']), number_format($monthCount))
@@ -73,18 +74,35 @@ class LeadsOverview extends StatsOverviewWidget
         ];
     }
 
-    private function scopedLeads(User $user, CarbonInterface $start, CarbonInterface $end): Builder
+    /**
+     * @param  list<int>|null  $bookIds
+     */
+    private function scopedLeads(User $user, ?array $bookIds, CarbonInterface $start, CarbonInterface $end): Builder
     {
         $query = PrincipalScopeService::leads(Lead::query(), $user);
-        self::applyDashboardLeadVisibilityScope($query, 'created_by');
+
+        if ($bookIds !== null) {
+            $query->where(function (Builder $scoped) use ($bookIds): void {
+                $scoped->whereIn('created_by', $bookIds)
+                    ->orWhereHas('collaborators', fn (Builder $collaborators): Builder => $collaborators->whereIn('users.id', $bookIds));
+            });
+        }
 
         return $query->whereBetween('created_at', [$start, $end]);
     }
 
-    private function scopedActivities(User $user, CarbonInterface $start, CarbonInterface $end): Builder
+    /**
+     * @param  list<int>|null  $bookIds
+     */
+    private function scopedActivities(User $user, ?array $bookIds, CarbonInterface $start, CarbonInterface $end): Builder
     {
+        if ($bookIds === null) {
+            return Activity::query()->whereBetween('performed_at', [$start, $end]);
+        }
+
         return app(ActivityScopeService::class)
             ->getActivityQuery($user)
+            ->whereIn('user_id', $bookIds)
             ->whereBetween('performed_at', [$start, $end]);
     }
 

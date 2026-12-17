@@ -358,7 +358,8 @@ it('opens the leads dashboard with activity type and horizontal bar funnel shari
 
     $this->get(LeadsDashboard::getUrl())
         ->assertSuccessful()
-        ->assertSee('Leads Overview')
+        ->assertDontSee('Leads Overview')
+        ->assertSee('Leads Count This Month')
         ->assertSee('Activity Type')
         ->assertSee('Activities logged by the team by type, all time.')
         ->assertSee('Sales Funnel (Horizontal Bar)')
