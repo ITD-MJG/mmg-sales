@@ -12,7 +12,8 @@ class LeadStatusBarChart extends ChartWidget
 
     protected static bool $isLazy = false;
 
-    protected int|string|array $columnSpan = 'full';
+    // Shares the opening row equally with the funnel chart.
+    protected int|string|array $columnSpan = 2;
 
     public static function canView(): bool
     {

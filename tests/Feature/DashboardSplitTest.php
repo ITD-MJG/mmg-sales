@@ -68,7 +68,6 @@ function widgetSets(): array
             'widgets' => [
                 DashboardShortcutsWidget::class,
                 LeadStatusChart::class,
-                EstimateRevenue::class,
                 LeadStatusBarChart::class,
                 RecentActivitiesWidget::class,
                 LeadsNearingCompletionWidget::class,
@@ -327,7 +326,7 @@ it('tells the shortcuts group which dashboard hosts it', function (string $page)
     'leads' => [LeadsDashboard::class],
 ]);
 
-it('opens the leads dashboard with the funnel and leads-vs-target chart sharing one row equally', function (): void {
+it('opens the leads dashboard with the funnel and horizontal bar funnel sharing one row equally', function (): void {
     $widgets = widgetClasses((new LeadsDashboard)->getWidgets());
 
     $funnel = array_search(LeadStatusChart::class, $widgets, true);
@@ -335,10 +334,9 @@ it('opens the leads dashboard with the funnel and leads-vs-target chart sharing 
     expect($funnel)->not->toBeFalse()
         ->and($widgets[$funnel])->toBe(LeadStatusChart::class)
         ->and(app(LeadStatusChart::class)->getColumnSpan())->toBe(2)
-        ->and($widgets[$funnel + 1])->toBe(EstimateRevenue::class)
-        ->and(app(EstimateRevenue::class)->getColumnSpan())->toBe(2)
-        ->and($widgets[$funnel + 2])->toBe(LeadStatusBarChart::class)
-        ->and(app(LeadStatusBarChart::class)->getColumnSpan())->toBe('full')
+        ->and($widgets[$funnel + 1])->toBe(LeadStatusBarChart::class)
+        ->and(app(LeadStatusBarChart::class)->getColumnSpan())->toBe(2)
+        ->and($widgets)->not->toContain(EstimateRevenue::class)
         ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
 
     $user = User::factory()->create();
@@ -350,7 +348,7 @@ it('opens the leads dashboard with the funnel and leads-vs-target chart sharing 
         ->assertSee('Sales Funnel')
         ->assertSee('Sales Funnel (Horizontal Bar)')
         ->assertSee('All leads, all time')
-        ->assertSee('Expected lead revenue against the monthly target for the next twelve months.');
+        ->assertDontSee('Leads vs Target');
 });
 
 it('gives revenue a full row and halves the next row between the rep tables', function (): void {

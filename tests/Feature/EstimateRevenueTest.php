@@ -54,7 +54,7 @@ it('declares a Leads vs Target bar chart on the Sales dashboard', function () {
         ->and($data['datasets'][0]['label'])->toBe('Leads (Rp)')
         ->and($type)->toBe('bar')
         ->and($options['scales']['y']['title']['text'])->toBe('Rupiah')
-        ->and((new LeadsDashboard)->getWidgets())->toContain(EstimateRevenue::class)
+        ->and((new LeadsDashboard)->getWidgets())->not->toContain(EstimateRevenue::class)
         ->and((new Dashboard)->getWidgets())->not->toContain(EstimateRevenue::class);
 });
 

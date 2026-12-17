@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasPeriodFilter;
 use App\Filament\Widgets\DashboardShortcutsWidget;
-use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Filament\Widgets\LeadStatusBarChart;
 use App\Filament\Widgets\LeadStatusChart;
@@ -59,7 +58,6 @@ class LeadsDashboard extends BaseDashboard
         return [
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
             LeadStatusChart::class,
-            EstimateRevenue::class,
             LeadStatusBarChart::class,
             RecentActivitiesWidget::class,
             LeadsNearingCompletionWidget::class,
