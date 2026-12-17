@@ -20,6 +20,8 @@ class TopSalesRepresentativeByLeadsChart extends ChartWidget
     // Shares a row equally with Top Customer by Leads.
     protected int|string|array $columnSpan = 2;
 
+    protected ?string $maxHeight = '200px';
+
     public static function canView(): bool
     {
         return true;

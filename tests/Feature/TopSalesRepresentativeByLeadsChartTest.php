@@ -35,6 +35,11 @@ function topSalesRepWidget(): TopSalesRepresentativeByLeadsChart
         {
             return $this->getOptions();
         }
+
+        public function maxHeight(): ?string
+        {
+            return $this->getMaxHeight();
+        }
     };
 }
 
@@ -88,12 +93,15 @@ it('scopes sales representative lead counts to the viewer', function () {
         ->and($data['datasets'][0]['data'])->toBe([2]);
 });
 
-it('uses slimmer horizontal bars', function () {
+it('uses slimmer horizontal bars with tighter spacing', function () {
     $admin = User::factory()->create();
     $admin->assignRole('Super Admin');
     actingAs($admin);
 
-    expect(topSalesRepWidget()->data()['datasets'][0]['maxBarThickness'])->toBe(18);
+    $widget = topSalesRepWidget();
+
+    expect($widget->data()['datasets'][0]['maxBarThickness'])->toBe(18)
+        ->and($widget->maxHeight())->toBe('200px');
 });
 
 it('renders as a horizontal bar chart', function () {
