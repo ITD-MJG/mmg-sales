@@ -65,17 +65,9 @@ class ActivityTypeChart extends ChartWidget
             'responsive' => true,
             'maintainAspectRatio' => false,
             'indexAxis' => 'y',
-            'interaction' => [
-                'mode' => 'index',
-                'intersect' => false,
-            ],
             'plugins' => [
                 'legend' => [
                     'display' => false,
-                ],
-                'tooltip' => [
-                    'mode' => 'index',
-                    'intersect' => false,
                 ],
             ],
             'scales' => [

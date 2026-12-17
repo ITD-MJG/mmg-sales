@@ -106,9 +106,8 @@ it('renders as a horizontal bar chart', function () {
 
     expect($widget->chartType())->toBe('bar')
         ->and($widget->options()['indexAxis'])->toBe('y')
-        ->and($widget->options()['interaction'])->toBe(['mode' => 'index', 'intersect' => false])
-        ->and($widget->options()['plugins']['tooltip']['mode'])->toBe('index')
-        ->and($widget->options()['plugins']['tooltip']['intersect'])->toBeFalse();
+        ->and($widget->options())->not->toHaveKey('interaction')
+        ->and($widget->options()['plugins'])->not->toHaveKey('tooltip');
 });
 
 it('renders on the dashboard without leads', function () {
