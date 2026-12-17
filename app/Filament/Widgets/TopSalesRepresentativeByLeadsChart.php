@@ -13,7 +13,7 @@ class TopSalesRepresentativeByLeadsChart extends ChartWidget
 
     protected ?string $heading = 'Top 5 Sales Representatives';
 
-    protected ?string $description = 'The five sales representatives with the most leads, all time — the period filter does not change these counts.';
+    protected ?string $description = 'The five sales representatives with the most leads, all time.';
 
     protected static bool $isLazy = false;
 

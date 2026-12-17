@@ -8,7 +8,7 @@ class LeadStatusBarChart extends ChartWidget
 {
     protected ?string $heading = 'Sales Funnel (Horizontal Bar)';
 
-    protected ?string $description = 'All leads, all time — the period filter does not change these counts.';
+    protected ?string $description = 'All leads, all time.';
 
     protected static bool $isLazy = false;
 

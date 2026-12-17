@@ -11,7 +11,7 @@
         </x-slot>
 
         <x-slot name="description">
-            All leads, all time — the period filter does not change these counts.
+            All leads, all time.
         </x-slot>
 
         <div
