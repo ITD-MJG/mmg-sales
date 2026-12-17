@@ -12,9 +12,9 @@ it('keeps lead target comparison widgets off the Leads dashboard', function (): 
         ->and($widgets)->not->toContain(TargetVsLeadWidget::class);
 });
 
-it('widens the recent activities table to fill the freed dashboard space', function (): void {
+it('gives the recent activities table its own full row', function (): void {
     $widgets = (new LeadsDashboard)->getWidgets();
 
     expect($widgets)->toContain(RecentActivitiesWidget::class)
-        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe(3);
+        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
 });

@@ -68,9 +68,8 @@ class LeadStatusChart extends Widget
 
     protected string $view = 'filament.widgets.lead-status-chart';
 
-    // Full width: the funnel opens the leads dashboard, above the rows of
-    // period-scoped panels beneath it.
-    protected int|string|array $columnSpan = 'full';
+    // Opens the leads dashboard beside the leads-vs-target chart.
+    protected int|string|array $columnSpan = 3;
 
     public static function canView(): bool
     {

@@ -325,17 +325,17 @@ it('tells the shortcuts group which dashboard hosts it', function (string $page)
     'leads' => [LeadsDashboard::class],
 ]);
 
-it('opens the leads dashboard with the funnel full width above the period-scoped panels', function (): void {
+it('opens the leads dashboard with the funnel and leads-vs-target chart on one row', function (): void {
     $widgets = widgetClasses((new LeadsDashboard)->getWidgets());
 
     $funnel = array_search(LeadStatusChart::class, $widgets, true);
 
     expect($funnel)->not->toBeFalse()
         ->and($widgets[$funnel])->toBe(LeadStatusChart::class)
-        ->and(app(LeadStatusChart::class)->getColumnSpan())->toBe('full')
+        ->and(app(LeadStatusChart::class)->getColumnSpan())->toBe(3)
         ->and($widgets[$funnel + 1])->toBe(EstimateRevenue::class)
         ->and(app(EstimateRevenue::class)->getColumnSpan())->toBe(1)
-        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe(3);
+        ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
 
     $user = User::factory()->create();
     $user->assignRole('Super Admin');
