@@ -21,6 +21,7 @@ use App\Filament\Widgets\SalesRepPurchaseOrderWidget;
 use App\Filament\Widgets\SalesRevenueWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
 use App\Filament\Widgets\TargetVsAchievementChart;
+use App\Filament\Widgets\TopCustomerByLeadsChart;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Facades\Filament;
@@ -70,6 +71,7 @@ function widgetSets(): array
                 DashboardShortcutsWidget::class,
                 ActivityTypeChart::class,
                 LeadStatusBarChart::class,
+                TopCustomerByLeadsChart::class,
                 RecentActivitiesWidget::class,
                 LeadsNearingCompletionWidget::class,
                 StaleLeadsWidget::class,
@@ -337,6 +339,8 @@ it('opens the leads dashboard with activity type and horizontal bar funnel shari
         ->and(app(ActivityTypeChart::class)->getColumnSpan())->toBe(2)
         ->and($widgets[$activityType + 1])->toBe(LeadStatusBarChart::class)
         ->and(app(LeadStatusBarChart::class)->getColumnSpan())->toBe(2)
+        ->and($widgets[$activityType + 2])->toBe(TopCustomerByLeadsChart::class)
+        ->and(app(TopCustomerByLeadsChart::class)->getColumnSpan())->toBe('full')
         ->and($widgets)->not->toContain(EstimateRevenue::class)
         ->and($widgets)->not->toContain(LeadStatusChart::class)
         ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
@@ -350,6 +354,7 @@ it('opens the leads dashboard with activity type and horizontal bar funnel shari
         ->assertSee('Activity Type')
         ->assertSee('Activities logged by the team by type, all time.')
         ->assertSee('Sales Funnel (Horizontal Bar)')
+        ->assertSee('Top Customer by Leads')
         ->assertDontSee('Leads vs Target');
 });
 

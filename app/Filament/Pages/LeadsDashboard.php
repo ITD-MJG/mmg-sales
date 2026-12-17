@@ -9,6 +9,7 @@ use App\Filament\Widgets\LeadsNearingCompletionWidget;
 use App\Filament\Widgets\LeadStatusBarChart;
 use App\Filament\Widgets\RecentActivitiesWidget;
 use App\Filament\Widgets\StaleLeadsWidget;
+use App\Filament\Widgets\TopCustomerByLeadsChart;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Schemas\Schema;
@@ -58,6 +59,7 @@ class LeadsDashboard extends BaseDashboard
             new WidgetConfiguration(DashboardShortcutsWidget::class, ['currentDashboard' => static::class]),
             ActivityTypeChart::class,
             LeadStatusBarChart::class,
+            TopCustomerByLeadsChart::class,
             RecentActivitiesWidget::class,
             LeadsNearingCompletionWidget::class,
             StaleLeadsWidget::class,
