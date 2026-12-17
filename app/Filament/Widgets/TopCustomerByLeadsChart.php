@@ -6,6 +6,7 @@ use App\Filament\Traits\HasVisibilityScope;
 use App\Models\Lead;
 use App\Services\PrincipalScopeService;
 use Filament\Widgets\ChartWidget;
+use Illuminate\Support\Str;
 
 class TopCustomerByLeadsChart extends ChartWidget
 {
@@ -13,7 +14,7 @@ class TopCustomerByLeadsChart extends ChartWidget
 
     protected ?string $heading = 'Top Customer by Leads';
 
-    protected ?string $description = 'The five customers with the most leads, all time — the period filter does not change these counts.';
+    protected ?string $description = 'The five customers with the most leads, all time.';
 
     protected static bool $isLazy = false;
 
@@ -46,7 +47,9 @@ class TopCustomerByLeadsChart extends ChartWidget
             ->limit(5)
             ->get();
 
-        $labels = $rows->map(fn ($row): string => (string) $row->customer_name)->all();
+        // Chart.js clips bar labels past ~20 characters; options are JSON-encoded,
+        // so trim server-side (Str::limit adds '...' beyond the limit).
+        $labels = $rows->map(fn ($row): string => Str::limit((string) $row->customer_name, 17))->all();
         $values = $rows->map(fn ($row): int => (int) $row->lead_count)->all();
 
         return [

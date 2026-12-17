@@ -101,6 +101,28 @@ it('scopes customer lead counts to the viewer', function () {
         ->and($data['datasets'][0]['data'])->toBe([2]);
 });
 
+it('truncates long customer names so the axis stays readable', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('Super Admin');
+    actingAs($admin);
+
+    $customer = Customer::factory()->create([
+        'name' => 'PT Sumber Makmur Sejahtera Abadi Nusantara',
+    ]);
+
+    Lead::factory()->create([
+        'customer_id' => $customer->id,
+        'customer_name' => $customer->name,
+    ]);
+
+    $data = topCustomerWidget()->data();
+
+    expect($data['labels'])->toHaveCount(1)
+        ->and($data['labels'][0])->toStartWith('PT Sumber')
+        ->and(mb_strlen($data['labels'][0]))->toBeLessThanOrEqual(20)
+        ->and($data['datasets'][0]['data'])->toBe([1]);
+});
+
 it('renders as a horizontal bar chart', function () {
     $widget = topCustomerWidget();
 
