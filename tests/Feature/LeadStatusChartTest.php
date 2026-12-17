@@ -237,6 +237,9 @@ it('renders the lead status breakdown as a horizontal bar chart', function () {
 
     expect($widget->chartType())->toBe('bar')
         ->and($options['indexAxis'])->toBe('y')
+        ->and($options['interaction'])->toBe(['mode' => 'index', 'intersect' => false])
+        ->and($options['plugins']['tooltip']['mode'])->toBe('index')
+        ->and($options['plugins']['tooltip']['intersect'])->toBeFalse()
         ->and($options['scales']['y']['reverse'])->toBeTrue()
         ->and($data['labels'])->toBe(['New Lead', 'Prospect/ Discovery', 'Qualification/ Acceptance of Need', 'Quotation', 'Convince', 'Negotiate', 'Decision Maker', 'Win', 'Lost', 'Hold'])
         ->and($data['datasets'][0]['data'])->toBe([3, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
