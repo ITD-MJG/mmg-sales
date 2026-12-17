@@ -51,6 +51,7 @@ class StaleLeadsWidget extends TableWidget
 
                 return $query;
             })
+            ->description('Open leads with no activity in the last 14 days, longest silence first.')
             ->columns([
                 Tables\Columns\TextColumn::make('lead_code')
                     ->label('Lead Code')
@@ -89,7 +90,6 @@ class StaleLeadsWidget extends TableWidget
                     ->url(fn (Lead $record): string => LeadResource::getUrl('view', ['record' => $record])),
             ])
             ->recordUrl(fn (Lead $record): string => LeadResource::getUrl('view', ['record' => $record]))
-            ->paginated([5, 10])
-            ->defaultPaginationPageOption(5);
+            ->paginated(false);
     }
 }

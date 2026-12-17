@@ -108,3 +108,11 @@ it('shows five leads per page and pages through the rest', function () {
         ->assertCanSeeTableRecords($leads->take(5), inOrder: true)
         ->assertCanNotSeeTableRecords([$leads->last()]);
 });
+
+it('has a description and no search field', function () {
+    $component = livewire(LeadsNearingCompletionWidget::class);
+
+    expect($component->instance()->getTable()->getDescription())
+        ->toBe('Open leads expected to close in the next 30 days, soonest first.')
+        ->and($component->instance()->getTable()->isSearchable())->toBeFalse();
+});

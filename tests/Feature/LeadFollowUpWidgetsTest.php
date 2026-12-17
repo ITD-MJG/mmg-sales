@@ -164,3 +164,20 @@ it('lists the lead code apart from the title in the quiet list', function () {
         ->assertTableColumnFormattedStateSet('title', 'Renewal For The Whole Eas...', $lead)
         ->assertSee('Renewal For The Whole Eastern Region Portfolio');
 });
+
+it('gives the quiet list a description and no pagination', function () {
+    $leads = collect(range(1, 6))->map(fn (int $day): Lead => Lead::factory()->create([
+        'created_by' => $this->user->id,
+        'title' => "Quiet Lead {$day}",
+        'status' => 'prospect',
+        'last_contacted_at' => null,
+    ]));
+
+    $component = Livewire::test(StaleLeadsWidget::class);
+
+    expect($component->instance()->getTable()->getDescription())
+        ->toBe('Open leads with no activity in the last 14 days, longest silence first.')
+        ->and($component->instance()->getTable()->isPaginated())->toBeFalse();
+
+    $component->assertCanSeeTableRecords($leads);
+});

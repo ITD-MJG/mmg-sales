@@ -344,7 +344,8 @@ it('opens the leads dashboard with the funnel and leads-vs-target chart sharing 
     $this->get(LeadsDashboard::getUrl())
         ->assertSuccessful()
         ->assertSee('Sales Funnel')
-        ->assertSee('All leads, all time');
+        ->assertSee('All leads, all time')
+        ->assertSee('Expected lead revenue against the monthly target for the next twelve months.');
 });
 
 it('gives revenue a full row and halves the next row between the rep tables', function (): void {

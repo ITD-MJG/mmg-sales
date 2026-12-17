@@ -61,5 +61,7 @@ it('declares a Leads vs Target bar chart on the Sales dashboard', function () {
 it('renders with no leads', function () {
     $this->actingAs(User::factory()->create());
 
-    Livewire::test(EstimateRevenue::class)->assertOk();
+    Livewire::test(EstimateRevenue::class)
+        ->assertOk()
+        ->assertSee('Expected lead revenue against the monthly target for the next twelve months.');
 });

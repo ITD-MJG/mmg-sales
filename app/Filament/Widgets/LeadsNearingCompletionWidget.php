@@ -40,10 +40,11 @@ class LeadsNearingCompletionWidget extends BaseWidget
 
                 return $query;
             })
+            ->description('Open leads expected to close in the next 30 days, soonest first.')
+            ->searchable(false)
             ->columns([
                 Tables\Columns\TextColumn::make('title')
                     ->label('Lead Title')
-                    ->searchable()
                     ->weight('bold'),
                 Tables\Columns\TextColumn::make('customer_name')
                     ->label('Customer')

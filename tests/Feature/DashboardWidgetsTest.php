@@ -40,3 +40,18 @@ it('recent activities widget has view action', function () {
         ->assertCanSeeTableRecords([$activity])
         ->assertTableActionExists('view');
 });
+
+it('recent activities widget has a description and no pagination', function () {
+    $activities = Activity::factory()->count(6)->create([
+        'user_id' => $this->user->id,
+        'performed_at' => now(),
+    ]);
+
+    $component = livewire(RecentActivitiesWidget::class);
+
+    expect($component->instance()->getTable()->getDescription())
+        ->toBe('Latest activities logged by the team, newest first.')
+        ->and($component->instance()->getTable()->isPaginated())->toBeFalse();
+
+    $component->assertCanSeeTableRecords($activities);
+});

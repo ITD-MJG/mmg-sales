@@ -14,6 +14,8 @@ class EstimateRevenue extends ChartWidget
 
     protected ?string $heading = 'Leads vs Target';
 
+    protected ?string $description = 'Expected lead revenue against the monthly target for the next twelve months.';
+
     protected int|string|array $columnSpan = 2;
 
     protected static bool $isLazy = false;
