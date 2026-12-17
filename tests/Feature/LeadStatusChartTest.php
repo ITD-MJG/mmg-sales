@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Widgets\LeadStatusBarChart;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OpportunityStatusChart;
 use App\Models\Department;
@@ -202,4 +203,47 @@ it('sizes the funnel from Filament frame classes rather than a fixed pixel heigh
     expect($view)
         ->toContain('fi-wi-chart-frame')
         ->not->toMatch('/height:\s*\d+px/');
+});
+
+it('renders the lead status breakdown as a horizontal bar chart', function () {
+    $staff = salesStaff();
+    Auth::login($staff);
+
+    Lead::factory()->count(3)->create(['status' => 'new', 'created_by' => $staff->id]);
+    Lead::factory()->count(1)->create(['status' => 'hold', 'created_by' => $staff->id]);
+
+    $widget = new class extends LeadStatusBarChart
+    {
+        public function data(): array
+        {
+            return $this->getData();
+        }
+
+        public function chartType(): string
+        {
+            return $this->getType();
+        }
+
+        public function options(): array
+        {
+            return $this->getOptions();
+        }
+    };
+
+    $data = $widget->data();
+    $options = $widget->options();
+
+    Auth::logout();
+
+    expect($widget->chartType())->toBe('bar')
+        ->and($options['indexAxis'])->toBe('y')
+        ->and($options['scales']['y']['reverse'])->toBeTrue()
+        ->and($data['labels'])->toBe(['New Lead', 'Prospect/ Discovery', 'Qualification/ Acceptance of Need', 'Quotation', 'Convince', 'Negotiate', 'Decision Maker', 'Win', 'Lost', 'Hold'])
+        ->and($data['datasets'][0]['data'])->toBe([3, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+});
+
+it('renders the horizontal sales funnel bar widget on the dashboard', function () {
+    $this->actingAs(salesStaff());
+
+    Livewire::test(LeadStatusBarChart::class)->assertOk();
 });

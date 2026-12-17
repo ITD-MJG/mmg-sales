@@ -10,6 +10,7 @@ use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\InvoiceVsTargetChart;
 use App\Filament\Widgets\LeadsAtRiskWidget;
 use App\Filament\Widgets\LeadsNearingCompletionWidget;
+use App\Filament\Widgets\LeadStatusBarChart;
 use App\Filament\Widgets\LeadStatusChart;
 use App\Filament\Widgets\OrganizationKpiWidget;
 use App\Filament\Widgets\RecentActivitiesWidget;
@@ -68,6 +69,7 @@ function widgetSets(): array
                 DashboardShortcutsWidget::class,
                 LeadStatusChart::class,
                 EstimateRevenue::class,
+                LeadStatusBarChart::class,
                 RecentActivitiesWidget::class,
                 LeadsNearingCompletionWidget::class,
                 StaleLeadsWidget::class,
@@ -335,6 +337,8 @@ it('opens the leads dashboard with the funnel and leads-vs-target chart sharing 
         ->and(app(LeadStatusChart::class)->getColumnSpan())->toBe(2)
         ->and($widgets[$funnel + 1])->toBe(EstimateRevenue::class)
         ->and(app(EstimateRevenue::class)->getColumnSpan())->toBe(2)
+        ->and($widgets[$funnel + 2])->toBe(LeadStatusBarChart::class)
+        ->and(app(LeadStatusBarChart::class)->getColumnSpan())->toBe('full')
         ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
 
     $user = User::factory()->create();
@@ -344,6 +348,7 @@ it('opens the leads dashboard with the funnel and leads-vs-target chart sharing 
     $this->get(LeadsDashboard::getUrl())
         ->assertSuccessful()
         ->assertSee('Sales Funnel')
+        ->assertSee('Sales Funnel (Horizontal Bar)')
         ->assertSee('All leads, all time')
         ->assertSee('Expected lead revenue against the monthly target for the next twelve months.');
 });

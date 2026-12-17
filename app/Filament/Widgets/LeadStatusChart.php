@@ -81,7 +81,7 @@ class LeadStatusChart extends Widget
      *
      * @return array{labels: list<string>, values: list<int>, colors: list<string>}
      */
-    public function getChartData(): array
+    public static function getChartData(): array
     {
         $query = PrincipalScopeService::leads(Lead::query(), auth()->user());
 
