@@ -45,7 +45,8 @@ class StaleLeadsWidget extends TableWidget
                             ->orWhere('last_contacted_at', '<', $threshold);
                     })
                     ->orderByRaw('last_contacted_at IS NULL DESC')
-                    ->orderBy('last_contacted_at');
+                    ->orderBy('last_contacted_at')
+                    ->limit(5);
 
                 self::applyDashboardLeadVisibilityScope($query);
 

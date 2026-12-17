@@ -165,13 +165,19 @@ it('lists the lead code apart from the title in the quiet list', function () {
         ->assertSee('Renewal For The Whole Eastern Region Portfolio');
 });
 
-it('gives the quiet list a description and no pagination', function () {
-    $leads = collect(range(1, 6))->map(fn (int $day): Lead => Lead::factory()->create([
+it('shows the five longest-quiet leads without pagination', function () {
+    $leads = collect(range(1, 5))->map(fn (int $day): Lead => Lead::factory()->create([
         'created_by' => $this->user->id,
         'title' => "Quiet Lead {$day}",
         'status' => 'prospect',
-        'last_contacted_at' => null,
+        'last_contacted_at' => now()->subDays(30 + $day),
     ]));
+    $excluded = Lead::factory()->create([
+        'created_by' => $this->user->id,
+        'title' => 'Recently Contacted Quiet Lead',
+        'status' => 'prospect',
+        'last_contacted_at' => now()->subDays(15),
+    ]);
 
     $component = Livewire::test(StaleLeadsWidget::class);
 
@@ -180,4 +186,5 @@ it('gives the quiet list a description and no pagination', function () {
         ->and($component->instance()->getTable()->isPaginated())->toBeFalse();
 
     $component->assertCanSeeTableRecords($leads);
+    $component->assertCanNotSeeTableRecords([$excluded]);
 });
