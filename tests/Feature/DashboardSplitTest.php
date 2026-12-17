@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\LeadsDashboard;
 use App\Filament\Pages\SalesDashboard;
+use App\Filament\Widgets\ActivityTypeChart;
 use App\Filament\Widgets\DashboardShortcutsWidget;
 use App\Filament\Widgets\EstimateRevenue;
 use App\Filament\Widgets\InvoiceVsTargetChart;
@@ -67,7 +68,7 @@ function widgetSets(): array
             'page' => LeadsDashboard::class,
             'widgets' => [
                 DashboardShortcutsWidget::class,
-                LeadStatusChart::class,
+                ActivityTypeChart::class,
                 LeadStatusBarChart::class,
                 RecentActivitiesWidget::class,
                 LeadsNearingCompletionWidget::class,
@@ -326,17 +327,18 @@ it('tells the shortcuts group which dashboard hosts it', function (string $page)
     'leads' => [LeadsDashboard::class],
 ]);
 
-it('opens the leads dashboard with the funnel and horizontal bar funnel sharing one row equally', function (): void {
+it('opens the leads dashboard with activity type and horizontal bar funnel sharing one row equally', function (): void {
     $widgets = widgetClasses((new LeadsDashboard)->getWidgets());
 
-    $funnel = array_search(LeadStatusChart::class, $widgets, true);
+    $activityType = array_search(ActivityTypeChart::class, $widgets, true);
 
-    expect($funnel)->not->toBeFalse()
-        ->and($widgets[$funnel])->toBe(LeadStatusChart::class)
-        ->and(app(LeadStatusChart::class)->getColumnSpan())->toBe(2)
-        ->and($widgets[$funnel + 1])->toBe(LeadStatusBarChart::class)
+    expect($activityType)->not->toBeFalse()
+        ->and($widgets[$activityType])->toBe(ActivityTypeChart::class)
+        ->and(app(ActivityTypeChart::class)->getColumnSpan())->toBe(2)
+        ->and($widgets[$activityType + 1])->toBe(LeadStatusBarChart::class)
         ->and(app(LeadStatusBarChart::class)->getColumnSpan())->toBe(2)
         ->and($widgets)->not->toContain(EstimateRevenue::class)
+        ->and($widgets)->not->toContain(LeadStatusChart::class)
         ->and(app(RecentActivitiesWidget::class)->getColumnSpan())->toBe('full');
 
     $user = User::factory()->create();
@@ -345,9 +347,9 @@ it('opens the leads dashboard with the funnel and horizontal bar funnel sharing 
 
     $this->get(LeadsDashboard::getUrl())
         ->assertSuccessful()
-        ->assertSee('Sales Funnel')
+        ->assertSee('Activity Type')
+        ->assertSee('Activities logged by the team by type, all time.')
         ->assertSee('Sales Funnel (Horizontal Bar)')
-        ->assertSee('All leads, all time')
         ->assertDontSee('Leads vs Target');
 });
 
