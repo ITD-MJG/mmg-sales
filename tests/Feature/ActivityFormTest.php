@@ -108,7 +108,7 @@ it('can create activity with date within 3 days backdate', function () {
     ]);
 });
 
-it('cannot create activity with date older than 3 days', function () {
+it('can create activity with date older than 3 days', function () {
     $user = User::factory()->create();
     $user->assignRole('Super Admin');
     actingAs($user);
@@ -129,7 +129,12 @@ it('cannot create activity with date older than 3 days', function () {
         ->set('data.performed_at', $dateOlderThan3Days)
         ->set('data.user_id', $user->id)
         ->call('create')
-        ->assertHasFormErrors(['performed_at']);
+        ->assertHasNoFormErrors();
+
+    assertDatabaseHas('activities', [
+        'type' => 'Call',
+        'subject' => 'Old Activity',
+    ]);
 });
 
 it('allows editing an old activity without changing its date', function () {
