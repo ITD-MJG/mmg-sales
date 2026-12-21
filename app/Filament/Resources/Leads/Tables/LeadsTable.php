@@ -99,6 +99,15 @@ class LeadsTable
                     ->sortable()
                     ->toggleable(),
 
+                TextColumn::make('title')
+                    ->label('Title')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('bold')
+                    ->limit(40)
+                    ->tooltip(fn (Lead $record): ?string => $record->title)
+                    ->toggleable(),
+
                 TextColumn::make('latestActivity.performed_at')
                     ->label('Last Contact')
                     ->date('d M Y')
